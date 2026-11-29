@@ -139,102 +139,114 @@ class MainAppState extends State<MainApp> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: const BouncingScrollPhysics(),
-        onPageChanged: (index) async {
-          const protectedTabs = {3, 4};
-          final currentUser = FirebaseAuth.instance.currentUser;
-          if (protectedTabs.contains(index) && currentUser == null) {
-            _pageController.jumpToPage(_selectedIndex);
-            await AuthGuard.show(context);
-            return;
-          }
-          setSelectedIndex(index, isFromPageSwipe: true);
-        },
-        children: _screens,
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 0.0),
-        child: SizedBox(
-          height: 65,
-          width: 65,
-          child: FloatingActionButton(
-            tooltip: 'Create a new post',
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.of(context).pushNamed('/create-post');
-            },
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
-            shape: const CircleBorder(),
-            elevation: 4,
-            child: const Icon(Icons.add, size: 35),
+    return PopScope(
+      canPop: _selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_selectedIndex != 0) {
+          setSelectedIndex(0);
+        }
+      },
+      child: Scaffold(
+        body: PageView(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (index) async {
+            const protectedTabs = {3, 4};
+            final currentUser = FirebaseAuth.instance.currentUser;
+            if (protectedTabs.contains(index) && currentUser == null) {
+              _pageController.jumpToPage(_selectedIndex);
+              await AuthGuard.show(context);
+              return;
+            }
+            setSelectedIndex(index, isFromPageSwipe: true);
+          },
+          children: _screens,
+        ),
+        floatingActionButton: Padding(
+          padding: const EdgeInsets.only(bottom: 0.0),
+          child: SizedBox(
+            height: 65,
+            width: 65,
+            child: FloatingActionButton(
+              tooltip: 'Create a new post',
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.of(context).pushNamed('/create-post');
+              },
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              shape: const CircleBorder(),
+              elevation: 4,
+              child: const Icon(Icons.add, size: 35),
+            ),
           ),
         ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _selectedIndex,
-        onTap: (index) async {
-          // Protected tabs: Messages(3), Notifications(4)
-          const protectedTabs = {3, 4};
-          final currentUser = FirebaseAuth.instance.currentUser;
-          if (protectedTabs.contains(index) && currentUser == null) {
-            await AuthGuard.show(context);
-            return;
-          }
-          setSelectedIndex(index);
-        },
-        items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.play_circle_outline),
-            label: 'View stars short videos(Vistas)',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            label: 'Discover',
-          ),
-          BottomNavigationBarItem(
-            icon: StreamBuilder<int>(
-              stream: FirebaseAuth.instance.currentUser != null
-                  ? _chatService.getUnreadMessageCountStream(
-                      FirebaseAuth.instance.currentUser!.uid,
-                    )
-                  : Stream.value(0),
-              builder: (context, snapshot) {
-                final count = snapshot.data ?? 0;
-                return Badge(
-                  label: Text('$count'),
-                  isLabelVisible: count > 0,
-                  child: const Icon(Icons.mail),
-                );
-              },
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        bottomNavigationBar: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: _selectedIndex,
+          onTap: (index) async {
+            // Protected tabs: Messages(3), Notifications(4)
+            const protectedTabs = {3, 4};
+            final currentUser = FirebaseAuth.instance.currentUser;
+            if (protectedTabs.contains(index) && currentUser == null) {
+              await AuthGuard.show(context);
+              return;
+            }
+            setSelectedIndex(index);
+          },
+          items: [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.home),
+              label: 'Home',
             ),
-            label: 'Messages',
-          ),
-          BottomNavigationBarItem(
-            icon: StreamBuilder<int>(
-              stream: FirebaseAuth.instance.currentUser != null
-                  ? _notificationService.getUnreadCountStream(
-                      FirebaseAuth.instance.currentUser!.uid,
-                    )
-                  : Stream.value(0),
-              builder: (context, snapshot) {
-                final count = snapshot.data ?? 0;
-                return Badge(
-                  label: Text('$count'),
-                  isLabelVisible: count > 0,
-                  child: const Icon(Icons.notifications),
-                );
-              },
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.play_circle_outline),
+              label: 'View stars short videos(Vistas)',
             ),
-            label: 'Notifications',
-          ),
-        ],
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.search),
+              label: 'Discover',
+            ),
+            BottomNavigationBarItem(
+              icon: StreamBuilder<int>(
+                stream: FirebaseAuth.instance.currentUser != null
+                    ? _chatService.getUnreadMessageCountStream(
+                        FirebaseAuth.instance.currentUser!.uid,
+                      )
+                    : Stream.value(0),
+                builder: (context, snapshot) {
+                  final count = snapshot.data ?? 0;
+                  return Badge(
+                    label: Text('$count'),
+                    isLabelVisible: count > 0,
+                    child: const Icon(Icons.mail),
+                  );
+                },
+              ),
+              label: 'Messages',
+            ),
+            BottomNavigationBarItem(
+              icon: StreamBuilder<int>(
+                stream: FirebaseAuth.instance.currentUser != null
+                    ? _notificationService.getUnreadCountStream(
+                        FirebaseAuth.instance.currentUser!.uid,
+                      )
+                    : Stream.value(0),
+                builder: (context, snapshot) {
+                  final count = snapshot.data ?? 0;
+                  return Badge(
+                    label: Text('$count'),
+                    isLabelVisible: count > 0,
+                    child: const Icon(Icons.notifications),
+                  );
+                },
+              ),
+              label: 'Notifications',
+            ),
+          ],
+        ),
       ),
     );
   }
