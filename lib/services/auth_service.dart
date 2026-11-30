@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 import 'push_notification_service.dart';
@@ -82,6 +83,46 @@ class AuthService {
   // Sign in with Google
   Future<UserModel?> signInWithGoogle() async {
     try {
+      if (kIsWeb) {
+        final GoogleAuthProvider googleProvider = GoogleAuthProvider();
+        googleProvider.addScope('email');
+        googleProvider.addScope('profile');
+
+        final UserCredential userCredential = await _firebaseAuth
+            .signInWithPopup(googleProvider);
+        final User? user = userCredential.user;
+
+        if (user == null) return null;
+
+        final DocumentSnapshot doc = await _firebaseFirestore
+            .collection('users')
+            .doc(user.uid)
+            .get();
+
+        UserModel userModel;
+        if (doc.exists) {
+          userModel = UserModel.fromFirestoreDoc(doc);
+        } else {
+          final String displayName = user.displayName ?? 'Starpage User';
+          userModel = UserModel(
+            uid: user.uid,
+            email: user.email ?? '',
+            displayName: displayName,
+            profileImageUrl: user.photoURL,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+
+          await _firebaseFirestore
+              .collection('users')
+              .doc(user.uid)
+              .set(userModel.toJson());
+        }
+
+        await PushNotificationService.syncTokenForCurrentUser();
+        return userModel;
+      }
+
       final GoogleSignIn googleSignIn = GoogleSignIn(
         serverClientId:
             '246255479274-e8crvmhdeit201nk09chevvruoavk966.apps.googleusercontent.com',
@@ -106,8 +147,8 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
-      final UserCredential userCredential =
-          await _firebaseAuth.signInWithCredential(credential);
+      final UserCredential userCredential = await _firebaseAuth
+          .signInWithCredential(credential);
       final User? user = userCredential.user;
 
       if (user == null) return null;
