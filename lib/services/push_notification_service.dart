@@ -1,7 +1,10 @@
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart'
+    show consolidateHttpClientResponseBytes, debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../firebase_options.dart';
@@ -78,10 +81,22 @@ class PushNotificationService {
         );
 
     // 6️⃣ Handle foreground messages manually with local notification
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       final notification = message.notification;
       final android = message.notification?.android;
+      final data = message.data;
+
       if (notification != null && android != null) {
+        final String? avatarUrl =
+            data['triggeredByImageUrl'] ??
+            data['authorImageUrl'] ??
+            data['imageUrl'];
+        ByteArrayAndroidBitmap? largeIconBitmap;
+
+        if (avatarUrl != null && avatarUrl.isNotEmpty) {
+          largeIconBitmap = await _getBitmapFromUrl(avatarUrl);
+        }
+
         _localNotifications.show(
           id: notification.hashCode,
           title: notification.title,
@@ -94,6 +109,7 @@ class PushNotificationService {
               importance: Importance.high,
               priority: Priority.high,
               icon: '@mipmap/ic_launcher',
+              largeIcon: largeIconBitmap,
             ),
           ),
           payload: _payloadFromMessage(message),
@@ -125,6 +141,21 @@ class PushNotificationService {
   }
 
   // ─── helpers ────────────────────────────────────────────────────────────
+
+  static Future<ByteArrayAndroidBitmap?> _getBitmapFromUrl(String url) async {
+    try {
+      final client = HttpClient();
+      final request = await client.getUrl(Uri.parse(url));
+      final response = await request.close();
+      if (response.statusCode == 200) {
+        final bytes = await consolidateHttpClientResponseBytes(response);
+        return ByteArrayAndroidBitmap(bytes);
+      }
+    } catch (e) {
+      debugPrint('[FCM] Error downloading notification avatar: $e');
+    }
+    return null;
+  }
 
   static String? _payloadFromMessage(RemoteMessage message) {
     final data = message.data;
@@ -188,8 +219,6 @@ class PushNotificationService {
       if (post != null && context.mounted) {
         final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-        // Ensure we don't have multiple sheets stacking if possible,
-        // but simple showModalBottomSheet is usually fine for one-off deep links.
         showModalBottomSheet(
           context: context,
           isScrollControlled: true,
