@@ -176,27 +176,9 @@ class PushNotificationService {
 
     final context = navigatorKey.currentContext;
 
-    // Handle deep linking to post
-    if (postId.isNotEmpty &&
-        context != null &&
-        (type == 'like_post' ||
-            type == 'comment' ||
-            type == 'mention_followers' ||
-            type == 'mention_user' ||
-            type == 'repost_post' ||
-            type == 'like_comment')) {
+    // Handle deep linking to post: If payload contains a valid postId, open PostDetailsSheet immediately
+    if (postId.isNotEmpty && context != null) {
       _openPostDetails(context, postId);
-      return;
-    }
-
-    // Navigate to notifications screen if it's a general notification
-    if (type == 'follow' ||
-        type == 'like_post' ||
-        type == 'comment' ||
-        type == 'mention_followers' ||
-        type == 'repost_post' ||
-        type == 'mention_user') {
-      navigatorKey.currentState?.pushNamed('/notifications');
       return;
     }
 
@@ -205,6 +187,9 @@ class PushNotificationService {
       navigatorKey.currentState?.pushNamed('/messages');
       return;
     }
+
+    // Navigate to notifications screen for general notifications
+    navigatorKey.currentState?.pushNamed('/notifications');
   }
 
   static Future<void> _openPostDetails(
