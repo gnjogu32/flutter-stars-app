@@ -41,9 +41,9 @@ android {
             }
 
             def envOrProperty = { String name, String envName, String fallback = null ->
-                def value = keystoreProperties.getProperty(name)
+                def value = System.getenv(envName)
                 if (value == null || value.trim().isEmpty()) {
-                    value = System.getenv(envName)
+                    value = keystoreProperties.getProperty(name)
                 }
                 if (value == null || value.trim().isEmpty()) {
                     value = fallback

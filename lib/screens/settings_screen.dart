@@ -9,6 +9,7 @@ import '../widgets/app_walkthrough.dart';
 import 'activity_management_screen.dart';
 import 'analytics_dashboard_screen.dart';
 import 'main_app.dart';
+import '../main.dart' show themeModeNotifier, updateThemeMode;
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,7 +24,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final userId = _auth.currentUser?.uid;
 
     return Scaffold(
@@ -187,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    _buildSectionHeader(context, 'Preferences'),
+                    _buildSectionHeader(context, 'Preferences & Appearance'),
                     SwitchListTile(
                       secondary: const Icon(Icons.play_circle_outline),
                       title: const Text('Media Autoplay'),
@@ -203,12 +203,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         setState(() {});
                       },
                     ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.dark_mode_outlined),
-                      title: const Text('Dark Mode'),
-                      subtitle: const Text('Use system theme settings'),
-                      value: theme.brightness == Brightness.dark,
-                      onChanged: null,
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: themeModeNotifier,
+                      builder: (context, mode, child) {
+                        String subtitle =
+                            'System Default (Matches device theme)';
+                        IconData icon = Icons.brightness_auto;
+                        if (mode == ThemeMode.light) {
+                          subtitle = 'Light Mode (Bright theme)';
+                          icon = Icons.light_mode_outlined;
+                        } else if (mode == ThemeMode.dark) {
+                          subtitle = 'Dark Mode (AMOLED theme)';
+                          icon = Icons.dark_mode_outlined;
+                        }
+
+                        return ListTile(
+                          leading: Icon(icon),
+                          title: const Text('Theme & Appearance'),
+                          subtitle: Text(subtitle),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _showThemeOptionsDialog(context, mode),
+                        );
+                      },
                     ),
 
                     _buildSectionHeader(context, 'About'),
@@ -366,6 +382,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: const Text('Logout', style: TextStyle(color: Colors.red)),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showThemeOptionsDialog(BuildContext context, ThemeMode currentMode) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Theme & Appearance'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.brightness_auto),
+              title: const Text('System Default'),
+              subtitle: const Text('Match device theme settings'),
+              trailing: currentMode == ThemeMode.system
+                  ? const Icon(Icons.check_circle, color: Colors.blueAccent)
+                  : null,
+              onTap: () {
+                updateThemeMode(ThemeMode.system);
+                Navigator.pop(ctx);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.light_mode_outlined),
+              title: const Text('Light Theme'),
+              subtitle: const Text('Bright, clear appearance'),
+              trailing: currentMode == ThemeMode.light
+                  ? const Icon(Icons.check_circle, color: Colors.blueAccent)
+                  : null,
+              onTap: () {
+                updateThemeMode(ThemeMode.light);
+                Navigator.pop(ctx);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.dark_mode_outlined),
+              title: const Text('Dark Theme'),
+              subtitle: const Text('Sleek AMOLED dark appearance'),
+              trailing: currentMode == ThemeMode.dark
+                  ? const Icon(Icons.check_circle, color: Colors.blueAccent)
+                  : null,
+              onTap: () {
+                updateThemeMode(ThemeMode.dark);
+                Navigator.pop(ctx);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

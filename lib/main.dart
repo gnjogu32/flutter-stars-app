@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'services/auth_service.dart';
 import 'services/push_notification_service.dart';
@@ -19,7 +20,41 @@ import 'utils/time_utils.dart';
 
 /// Global navigator key so PushNotificationService can route from background.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+/// Global theme mode notifier for appearance preferences (System, Light, Dark).
+final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(
+  ThemeMode.system,
+);
 bool _servicesInitialized = false;
+
+Future<void> updateThemeMode(ThemeMode mode) async {
+  themeModeNotifier.value = mode;
+  try {
+    const storage = FlutterSecureStorage();
+    String modeString = 'system';
+    if (mode == ThemeMode.light) modeString = 'light';
+    if (mode == ThemeMode.dark) modeString = 'dark';
+    await storage.write(key: 'theme_mode', value: modeString);
+  } catch (e) {
+    debugPrint('Error writing theme_mode: $e');
+  }
+}
+
+Future<void> _loadSavedThemeMode() async {
+  try {
+    const storage = FlutterSecureStorage();
+    final savedMode = await storage.read(key: 'theme_mode');
+    if (savedMode == 'light') {
+      themeModeNotifier.value = ThemeMode.light;
+    } else if (savedMode == 'dark') {
+      themeModeNotifier.value = ThemeMode.dark;
+    } else {
+      themeModeNotifier.value = ThemeMode.system;
+    }
+  } catch (e) {
+    debugPrint('Error loading saved theme_mode: $e');
+  }
+}
 
 Future<void> _initializeAppServices() async {
   if (_servicesInitialized) {
@@ -44,6 +79,7 @@ void main() async {
   };
 
   TimeUtils.init();
+  _loadSavedThemeMode().ignore();
 
   if (Firebase.apps.isEmpty) {
     try {
@@ -107,7 +143,12 @@ class MyApp extends StatelessWidget {
     return ThemeData(
       colorScheme: colorScheme,
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFF0F1116),
+      scaffoldBackgroundColor: Colors.black,
+      canvasColor: Colors.black,
+      dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF0A0A0A)),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Color(0xFF0A0A0A),
+      ),
       textTheme: const TextTheme(
         bodyLarge: TextStyle(fontWeight: FontWeight.w500, color: Colors.white),
         bodyMedium: TextStyle(
@@ -122,12 +163,13 @@ class MyApp extends StatelessWidget {
         titleSmall: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0F1116),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
       ),
       cardTheme: CardThemeData(
-        color: const Color(0xFF1A1D23),
+        color: const Color(0xFF0A0A0A),
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -149,66 +191,71 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [Provider<AuthService>(create: (_) => AuthService())],
-      child: MaterialApp(
-        title: 'Starpage',
-        navigatorKey: navigatorKey,
-        theme: _buildLightTheme(),
-        darkTheme: _buildDarkTheme(),
-        themeMode: ThemeMode.system,
-        home: const AuthWrapper(),
-        routes: {
-          '/login': (context) => const LoginScreen(),
-          '/signup': (context) => const SignUpScreen(),
-          '/edit-profile': (context) => const EditProfileScreen(),
-          '/trending': (context) =>
-              const MainApp(initialIndex: 2, initialSubIndex: 1),
-          '/forgot-password': (context) => const ForgotPasswordScreen(),
-          '/change-password': (context) => const ChangePasswordScreen(),
-          '/notifications': (context) => const MainApp(initialIndex: 4),
-          '/messages': (context) => const MainApp(initialIndex: 3),
-          '/settings': (context) => const SettingsScreen(),
-        },
-        onGenerateRoute: (settings) {
-          if (settings.name == '/create-post') {
-            final String? initialContent = settings.arguments as String?;
-            return PageRouteBuilder(
-              opaque: true,
-              barrierColor: Colors.black,
-              pageBuilder: (context, animation, secondaryAnimation) =>
-                  CreatePostScreen(initialContent: initialContent),
-              transitionsBuilder:
-                  (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(0.0, 1.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeOutCubic;
-                    final tween = Tween(
-                      begin: begin,
-                      end: end,
-                    ).chain(CurveTween(curve: curve));
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
-            );
-          }
-          if (settings.name == '/edit-post') {
-            if (settings.arguments == null) {
-              debugPrint('ERROR: /edit-post called with null arguments');
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: themeModeNotifier,
+        builder: (context, themeMode, child) {
+          return MaterialApp(
+            title: 'Starpage',
+            navigatorKey: navigatorKey,
+            theme: _buildLightTheme(),
+            darkTheme: _buildDarkTheme(),
+            themeMode: themeMode,
+            home: const AuthWrapper(),
+            routes: {
+              '/login': (context) => const LoginScreen(),
+              '/signup': (context) => const SignUpScreen(),
+              '/edit-profile': (context) => const EditProfileScreen(),
+              '/trending': (context) =>
+                  const MainApp(initialIndex: 2, initialSubIndex: 1),
+              '/forgot-password': (context) => const ForgotPasswordScreen(),
+              '/change-password': (context) => const ChangePasswordScreen(),
+              '/notifications': (context) => const MainApp(initialIndex: 4),
+              '/messages': (context) => const MainApp(initialIndex: 3),
+              '/settings': (context) => const SettingsScreen(),
+            },
+            onGenerateRoute: (settings) {
+              if (settings.name == '/create-post') {
+                final String? initialContent = settings.arguments as String?;
+                return PageRouteBuilder(
+                  opaque: true,
+                  barrierColor: Colors.black,
+                  pageBuilder: (context, animation, secondaryAnimation) =>
+                      CreatePostScreen(initialContent: initialContent),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(0.0, 1.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeOutCubic;
+                        final tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
+                );
+              }
+              if (settings.name == '/edit-post') {
+                if (settings.arguments == null) {
+                  debugPrint('ERROR: /edit-post called with null arguments');
+                  return null;
+                }
+                try {
+                  final post = settings.arguments as PostModel;
+                  debugPrint('Opening EditPostScreen for post: ${post.postId}');
+                  return MaterialPageRoute(
+                    builder: (context) => EditPostScreen(post: post),
+                  );
+                } catch (e) {
+                  debugPrint('ERROR casting arguments to PostModel: $e');
+                  return null;
+                }
+              }
               return null;
-            }
-            try {
-              final post = settings.arguments as PostModel;
-              debugPrint('Opening EditPostScreen for post: ${post.postId}');
-              return MaterialPageRoute(
-                builder: (context) => EditPostScreen(post: post),
-              );
-            } catch (e) {
-              debugPrint('ERROR casting arguments to PostModel: $e');
-              return null;
-            }
-          }
-          return null;
+            },
+          );
         },
       ),
     );
