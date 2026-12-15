@@ -70,6 +70,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () =>
                           Navigator.of(context).pushNamed('/change-password'),
                     ),
+                    ListTile(
+                      leading: const Icon(Icons.person_add_alt_1_outlined),
+                      title: const Text('Add or Create Account'),
+                      subtitle: const Text(
+                        'Sign in to another account or create a new one',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _showAddAccountOptions(context),
+                    ),
 
                     _buildSectionHeader(context, 'Creator Tools'),
                     ListTile(
@@ -273,6 +282,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 32),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showAddAccountOptions(context),
+                        icon: const Icon(Icons.person_add_alt_1_outlined),
+                        label: const Text('Add or Create Account'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: OutlinedButton(
                         onPressed: () => _showLogoutDialog(context),
                         style: OutlinedButton.styleFrom(
@@ -433,6 +454,114 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _showAddAccountOptions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Add or Create Account',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Choose an option to sign in with another account or create a new Starpage account.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.login_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: const Text('Log In to Existing Account'),
+                  subtitle: const Text(
+                    'Sign in with a different Starpage account',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final navigator = Navigator.of(context);
+                    await AuthService().logout();
+                    if (mounted) {
+                      navigator.pushNamedAndRemoveUntil(
+                        '/login',
+                        (route) => false,
+                      );
+                    }
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.person_add_alt_1_outlined,
+                      color: theme.colorScheme.secondary,
+                    ),
+                  ),
+                  title: const Text('Create New Account'),
+                  subtitle: const Text(
+                    'Register a brand new Starpage creator profile',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final navigator = Navigator.of(context);
+                    await AuthService().logout();
+                    if (mounted) {
+                      navigator.pushNamedAndRemoveUntil(
+                        '/signup',
+                        (route) => false,
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
