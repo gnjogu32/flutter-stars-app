@@ -103,3 +103,14 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:34.13.0')
     implementation 'com.google.firebase:firebase-analytics'
 }
+
+tasks.register('copyIntegrationTestOutputs', Copy) {
+    from(layout.buildDirectory.dir('outputs'))
+    into(new File(rootProject.projectDir, '../build/app/outputs'))
+}
+
+tasks.configureEach {
+    if (name == 'assembleDebug') {
+        finalizedBy(tasks.named('copyIntegrationTestOutputs'))
+    }
+}

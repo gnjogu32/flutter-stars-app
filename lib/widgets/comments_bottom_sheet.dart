@@ -782,6 +782,17 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
   String? _error;
   final String _apiKey = 'dc6zaTOxFJmzC';
 
+  static const List<String> _fallbackGifs = [
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHY5bXF6ZXZydzV1bnlhODFxbDZ0bWR0dzg1ZzJrdWFmZzBnNXRzeSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o7TKSjRrfIPjeiVyM/giphy.gif',
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbDVqbmphZXR0ZWpncXRzZGVsaDVmNjkyOTZoc2NldnR0NDRsaWpycyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0HlHFRiuvosevAYU/giphy.gif',
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMjdyOTc5bnkydzEzbTVjNzF6eDE4MWE3OHl1Mm9pdHBxejExYmVndSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/10UeedrT5M6TX2/giphy.gif',
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3ZtMmF0dWFwcnpzOHpzYmxnaWF2dTVxdG0ybXhldDlhMWZtZXZ1biZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/g9582DNuQppxC/giphy.gif',
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnk3aW1sYmlocjE2cnkxMWpobmFnOWRxd3o5ZWFicWRsa2Y1MXg0ZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0AMJzvhOiyJVfqLu/giphy.gif',
+    'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNWYwZmV0MGJ3azJldWRmZHdxOTQ1ZzB6Zms5azFnd3ExOXJtMnBsYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26u4cqiYI30juCOGY/giphy.gif',
+    'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
+    'https://upload.wikimedia.org/wikipedia/commons/7/71/Chess_anim.gif',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -813,21 +824,38 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
           });
         }
       } else {
-        throw Exception('Failed to load GIFs');
+        _useFallbackGifs();
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
+    } catch (_) {
+      _useFallbackGifs();
     }
+  }
+
+  void _useFallbackGifs([String? query]) {
+    if (!mounted) return;
+    setState(() {
+      if (query != null && query.trim().isNotEmpty) {
+        final q = query.trim().toLowerCase();
+        if (q.startsWith('http') || q.endsWith('.gif')) {
+          _gifs = [query.trim(), ..._fallbackGifs];
+        } else {
+          _gifs = _fallbackGifs;
+        }
+      } else {
+        _gifs = _fallbackGifs;
+      }
+      _isLoading = false;
+      _error = null;
+    });
   }
 
   Future<void> _searchGifs(String query) async {
     if (query.isEmpty) {
       _fetchTrendingGifs();
+      return;
+    }
+    if (query.startsWith('http') || query.endsWith('.gif')) {
+      _useFallbackGifs(query);
       return;
     }
     setState(() {
@@ -854,15 +882,10 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
           });
         }
       } else {
-        throw Exception('Failed to search GIFs');
+        _useFallbackGifs(query);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
+    } catch (_) {
+      _useFallbackGifs(query);
     }
   }
 

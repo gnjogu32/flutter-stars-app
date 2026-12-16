@@ -53,7 +53,20 @@ class PostService {
         final imageRef = storageRef.child(
           'posts/images/${DateTime.now().millisecondsSinceEpoch}_${image.name}',
         );
-        final uploadTask = imageRef.putData(imageBytes[image.path]!);
+        final lowerName = image.name.toLowerCase();
+        String contentType = 'image/jpeg';
+        if (lowerName.endsWith('.gif')) {
+          contentType = 'image/gif';
+        } else if (lowerName.endsWith('.png')) {
+          contentType = 'image/png';
+        } else if (lowerName.endsWith('.webp')) {
+          contentType = 'image/webp';
+        }
+
+        final uploadTask = imageRef.putData(
+          imageBytes[image.path]!,
+          SettableMetadata(contentType: contentType),
+        );
         final snapshot = await uploadTask.whenComplete(() {});
         final url = await snapshot.ref.getDownloadURL();
         imageUrls.add(url);
