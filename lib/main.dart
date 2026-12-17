@@ -14,6 +14,7 @@ import 'screens/create_post_screen.dart';
 import 'screens/edit_profile_screen.dart';
 import 'screens/edit_post_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/single_post_screen.dart';
 import 'models/post_model.dart';
 import 'firebase_options.dart';
 import 'utils/time_utils.dart';
@@ -71,12 +72,6 @@ Future<void> _initializeAppServices() async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Set up error handling to catch late initialization errors
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    debugPrint('CRITICAL FLUTTER ERROR: ${details.exception}');
-  };
 
   TimeUtils.init();
   _loadSavedThemeMode().ignore();
@@ -251,6 +246,27 @@ class MyApp extends StatelessWidget {
                 } catch (e) {
                   debugPrint('ERROR casting arguments to PostModel: $e');
                   return null;
+                }
+              }
+              if (settings.name != null) {
+                final routeName = settings.name!;
+                if (routeName.contains('/post/')) {
+                  final postId = routeName
+                      .split('/post/')
+                      .last
+                      .split('?')[0]
+                      .split('/')[0];
+                  if (postId.isNotEmpty) {
+                    final postArg = settings.arguments is PostModel
+                        ? settings.arguments as PostModel
+                        : null;
+                    return MaterialPageRoute(
+                      builder: (context) => SinglePostScreen(
+                        postId: postId,
+                        initialPost: postArg,
+                      ),
+                    );
+                  }
                 }
               }
               return null;
