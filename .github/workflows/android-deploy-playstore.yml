@@ -49,6 +49,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -139,7 +140,26 @@ jobs:
         run: |
           set -euo pipefail
           cd android
-          bash ./gradlew app:bundleRelease --console=plain --stacktrace --info -PplayStoreVersionCode=${{ steps.play_version.outputs.code }}
+          build_log="$(mktemp)"
+          trap 'rm -f "$build_log"' EXIT
+          for attempt in 1 2 3; do
+            echo "Building app bundle (attempt $attempt of 3)."
+            if bash ./gradlew app:bundleRelease --console=plain --stacktrace --info -PplayStoreVersionCode=${{ steps.play_version.outputs.code }} 2>&1 | tee "$build_log"; then
+              break
+            else
+              statuses=("${PIPESTATUS[@]}")
+              build_status=${statuses[0]}
+              if (( build_status == 0 )); then
+                exit "${statuses[1]}"
+              fi
+            fi
+            if (( attempt == 3 )) || ! grep -qiE 'Received status code 429|HTTP(/[^ ]+)?[[:space:]]+429|Too Many Requests' "$build_log"; then
+              exit "$build_status"
+            fi
+            delay=$((attempt * 60))
+            echo "::warning::Dependency repository rate-limited the build; retrying in ${delay}s."
+            sleep "$delay"
+          done
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
