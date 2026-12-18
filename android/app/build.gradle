@@ -104,12 +104,12 @@ dependencies {
     implementation 'com.google.firebase:firebase-analytics'
 }
 
-tasks.register('copyIntegrationTestOutputs', Copy) {
+tasks.register('copyBuildOutputs', Copy) {
     from(layout.buildDirectory.dir('outputs'))
     into(new File(rootProject.projectDir, '../build/app/outputs'))
 }
 
-tasks.register('copyReleaseOutputs', Copy) {
+tasks.register('copyFlutterApkOutputs', Copy) {
     from(layout.buildDirectory.dir('outputs/apk/release'))
     into(new File(rootProject.projectDir, '../build/app/outputs/flutter-apk'))
     include('*.apk')
@@ -119,9 +119,10 @@ tasks.register('copyReleaseOutputs', Copy) {
 }
 
 tasks.configureEach { task ->
-    if (task.name == 'assembleDebug') {
-        task.finalizedBy('copyIntegrationTestOutputs')
-    } else if (task.name == 'assembleRelease') {
-        task.finalizedBy('copyReleaseOutputs')
+    if (task.name in ['assembleDebug', 'assembleRelease', 'bundleRelease']) {
+        task.finalizedBy('copyBuildOutputs')
+    }
+    if (task.name == 'assembleRelease') {
+        task.finalizedBy('copyFlutterApkOutputs')
     }
 }
