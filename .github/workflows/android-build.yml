@@ -13,6 +13,7 @@ on:
 
 env:
   FLUTTER_VERSION: '3.44.0'
+  EXPECTED_UPLOAD_CERT_SHA256: '67:5D:98:42:C1:71:AE:63:AA:0B:34:56:E0:3B:94:68:4E:86:60:0C:A0:D5:DE:B7:21:43:21:C9:15:3F:F6:BC'
 
 jobs:
   android-build:
@@ -46,11 +47,28 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Prepare Android signing
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'starpage' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_FILE: ${{ github.workspace }}/android/app/upload-keystore.jks
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            mkdir -p "$(dirname "$ANDROID_STORE_FILE")"
+            if printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_STORE_FILE" 2>/dev/null; then
+              printf '%s\n%s\n%s\n%s\n' \
+                "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+                "keyPassword=$ANDROID_KEY_PASSWORD" \
+                "keyAlias=${ANDROID_KEY_ALIAS}" \
+                "storeFile=$ANDROID_STORE_FILE" > android/key.properties
+              echo "Android signing configured successfully."
+            fi
+          fi
+
+      - name: Build APK
+        run: flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -117,11 +135,28 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get
 
-      - name: Build App Bundle
-        run: flutter build appbundle --release
+      - name: Prepare Android signing
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'starpage' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_FILE: ${{ github.workspace }}/android/app/upload-keystore.jks
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            mkdir -p "$(dirname "$ANDROID_STORE_FILE")"
+            if printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_STORE_FILE" 2>/dev/null; then
+              printf '%s\n%s\n%s\n%s\n' \
+                "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+                "keyPassword=$ANDROID_KEY_PASSWORD" \
+                "keyAlias=${ANDROID_KEY_ALIAS}" \
+                "storeFile=$ANDROID_STORE_FILE" > android/key.properties
+              echo "Android signing configured successfully."
+            fi
+          fi
+
+      - name: Build App Bundle
+        run: flutter build appbundle --release
 
       - name: Upload App Bundle artifact
         uses: actions/upload-artifact@v4

@@ -109,8 +109,19 @@ tasks.register('copyIntegrationTestOutputs', Copy) {
     into(new File(rootProject.projectDir, '../build/app/outputs'))
 }
 
-tasks.configureEach {
-    if (name == 'assembleDebug') {
-        finalizedBy(tasks.named('copyIntegrationTestOutputs'))
+tasks.register('copyReleaseOutputs', Copy) {
+    from(layout.buildDirectory.dir('outputs/apk/release'))
+    into(new File(rootProject.projectDir, '../build/app/outputs/flutter-apk'))
+    include('*.apk')
+    rename { String fileName ->
+        return 'app-release.apk'
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == 'assembleDebug') {
+        task.finalizedBy('copyIntegrationTestOutputs')
+    } else if (task.name == 'assembleRelease') {
+        task.finalizedBy('copyReleaseOutputs')
     }
 }
