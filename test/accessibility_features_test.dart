@@ -9,11 +9,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            appBar: AppBar(
-              leading: const AuthorProfileAvatar(),
-            ),
-          ),
+          home: Scaffold(appBar: AppBar(leading: const AuthorProfileAvatar())),
         ),
       );
 
@@ -23,59 +19,61 @@ void main() {
       expect(find.byType(AuthorProfileAvatar), findsOneWidget);
     });
 
-    testWidgets('Text scaling dynamically scales UI elements without overflow', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MediaQuery(
-            data: const MediaQueryData(
-              textScaler: TextScaler.linear(2.0), // 200% font scale
-            ),
-            child: Scaffold(
-              body: ListView(
-                children: const [
-                  ListTile(
-                    title: Text('Large Accessibility Header'),
-                    subtitle: Text('This subtitle tests 200% font scaling.'),
-                  ),
-                  ElevatedButton(
-                    onPressed: null,
-                    child: Text('Accessible Button'),
-                  ),
-                ],
+    testWidgets(
+      'Text scaling dynamically scales UI elements without overflow',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                textScaler: TextScaler.linear(2.0), // 200% font scale
+              ),
+              child: Scaffold(
+                body: ListView(
+                  children: const [
+                    ListTile(
+                      title: Text('Large Accessibility Header'),
+                      subtitle: Text('This subtitle tests 200% font scaling.'),
+                    ),
+                    ElevatedButton(
+                      onPressed: null,
+                      child: Text('Accessible Button'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Large Accessibility Header'), findsOneWidget);
-      expect(find.text('Accessible Button'), findsOneWidget);
-    });
+        expect(find.text('Large Accessibility Header'), findsOneWidget);
+        expect(find.text('Accessible Button'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Interactive elements satisfy minimum touch target guidelines', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            floatingActionButton: FloatingActionButton(
-              tooltip: 'Create post',
-              onPressed: () {},
-              child: const Icon(Icons.add),
+    testWidgets(
+      'Interactive elements satisfy minimum touch target guidelines',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              floatingActionButton: FloatingActionButton(
+                tooltip: 'Create post',
+                onPressed: () {},
+                child: const Icon(Icons.add),
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      final fabSize = tester.getSize(find.byType(FloatingActionButton));
-      expect(fabSize.width, greaterThanOrEqualTo(48.0));
-      expect(fabSize.height, greaterThanOrEqualTo(48.0));
-    });
+        final fabSize = tester.getSize(find.byType(FloatingActionButton));
+        expect(fabSize.width, greaterThanOrEqualTo(48.0));
+        expect(fabSize.height, greaterThanOrEqualTo(48.0));
+      },
+    );
   });
 }

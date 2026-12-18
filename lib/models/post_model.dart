@@ -128,17 +128,19 @@ class PostModel {
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
           : (json['createdAt'] is DateTime
-              ? json['createdAt'] as DateTime
-              : DateTime.parse(
-                  json['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? json['createdAt'] as DateTime
+                : DateTime.parse(
+                    json['createdAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
       updatedAt: json['updatedAt'] is Timestamp
           ? (json['updatedAt'] as Timestamp).toDate()
           : (json['updatedAt'] is DateTime
-              ? json['updatedAt'] as DateTime
-              : DateTime.parse(
-                  json['updatedAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? json['updatedAt'] as DateTime
+                : DateTime.parse(
+                    json['updatedAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
     );
   }
 
@@ -178,17 +180,19 @@ class PostModel {
       createdAt: data['createdAt'] is Timestamp
           ? (data['createdAt'] as Timestamp).toDate()
           : (data['createdAt'] is DateTime
-              ? data['createdAt'] as DateTime
-              : DateTime.parse(
-                  data['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? data['createdAt'] as DateTime
+                : DateTime.parse(
+                    data['createdAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
       updatedAt: data['updatedAt'] is Timestamp
           ? (data['updatedAt'] as Timestamp).toDate()
           : (data['updatedAt'] is DateTime
-              ? data['updatedAt'] as DateTime
-              : DateTime.parse(
-                  data['updatedAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? data['updatedAt'] as DateTime
+                : DateTime.parse(
+                    data['updatedAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
     );
   }
 

@@ -209,8 +209,9 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                 if (_cachedReels == null || _cachedReels!.isEmpty) {
                   _cachedReels = latestReels;
                 } else {
-                  final existingIds =
-                      _cachedReels!.map((r) => r.postId).toSet();
+                  final existingIds = _cachedReels!
+                      .map((r) => r.postId)
+                      .toSet();
                   final newItems = latestReels
                       .where((r) => !existingIds.contains(r.postId))
                       .toList();
@@ -257,9 +258,8 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                         currentUserId: currentUserId,
                         preloadedController: _preloadedControllers[index],
                         onOpenProfile: () {
-                          final userId = (reel.originalAuthorId ??
-                                  reel.authorId)
-                              .trim();
+                          final userId =
+                              (reel.originalAuthorId ?? reel.authorId).trim();
                           if (userId.isEmpty) {
                             return;
                           }
@@ -917,7 +917,8 @@ class _ReelItemState extends State<_ReelItem>
   bool get _isControllerValid {
     if (!_isInitialized) return false;
     try {
-      return _videoController.value.isInitialized && !_videoController.value.hasError;
+      return _videoController.value.isInitialized &&
+          !_videoController.value.hasError;
     } catch (_) {
       return false;
     }

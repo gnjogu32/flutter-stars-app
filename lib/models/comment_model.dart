@@ -80,17 +80,19 @@ class CommentModel {
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
           : (json['createdAt'] is DateTime
-              ? json['createdAt'] as DateTime
-              : DateTime.parse(
-                  json['createdAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? json['createdAt'] as DateTime
+                : DateTime.parse(
+                    json['createdAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
       updatedAt: json['updatedAt'] is Timestamp
           ? (json['updatedAt'] as Timestamp).toDate()
           : (json['updatedAt'] is DateTime
-              ? json['updatedAt'] as DateTime
-              : DateTime.parse(
-                  json['updatedAt']?.toString() ?? DateTime.now().toIso8601String(),
-                )),
+                ? json['updatedAt'] as DateTime
+                : DateTime.parse(
+                    json['updatedAt']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                  )),
       isEdited: json['isEdited'] ?? false,
       editedAt: json['editedAt'] is Timestamp
           ? (json['editedAt'] as Timestamp).toDate()

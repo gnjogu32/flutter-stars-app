@@ -4,30 +4,33 @@ import 'package:starpage/models/comment_model.dart';
 
 void main() {
   group('Creator Moderation & Pinned Comments Tests', () {
-    test('PostModel correctly handles pinnedCommentId and allowCommentsFrom', () {
-      final now = DateTime.now();
-      final post = PostModel(
-        postId: 'post_123',
-        authorId: 'creator_1',
-        authorName: 'Creative Star',
-        content: 'Check out my new artwork!',
-        pinnedCommentId: 'comment_999',
-        allowCommentsFrom: 'followers',
-        createdAt: now,
-        updatedAt: now,
-      );
+    test(
+      'PostModel correctly handles pinnedCommentId and allowCommentsFrom',
+      () {
+        final now = DateTime.now();
+        final post = PostModel(
+          postId: 'post_123',
+          authorId: 'creator_1',
+          authorName: 'Creative Star',
+          content: 'Check out my new artwork!',
+          pinnedCommentId: 'comment_999',
+          allowCommentsFrom: 'followers',
+          createdAt: now,
+          updatedAt: now,
+        );
 
-      expect(post.pinnedCommentId, equals('comment_999'));
-      expect(post.allowCommentsFrom, equals('followers'));
+        expect(post.pinnedCommentId, equals('comment_999'));
+        expect(post.allowCommentsFrom, equals('followers'));
 
-      final json = post.toJson();
-      expect(json['pinnedCommentId'], equals('comment_999'));
-      expect(json['allowCommentsFrom'], equals('followers'));
+        final json = post.toJson();
+        expect(json['pinnedCommentId'], equals('comment_999'));
+        expect(json['allowCommentsFrom'], equals('followers'));
 
-      final fromJson = PostModel.fromJson(json);
-      expect(fromJson.pinnedCommentId, equals('comment_999'));
-      expect(fromJson.allowCommentsFrom, equals('followers'));
-    });
+        final fromJson = PostModel.fromJson(json);
+        expect(fromJson.pinnedCommentId, equals('comment_999'));
+        expect(fromJson.allowCommentsFrom, equals('followers'));
+      },
+    );
 
     test('PostModel copyWith updates creator moderation settings', () {
       final now = DateTime.now();

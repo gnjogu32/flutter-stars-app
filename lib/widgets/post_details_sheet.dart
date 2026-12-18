@@ -150,7 +150,10 @@ class _PostDetailsSheetState extends State<PostDetailsSheet>
     );
 
     if (result != null && mounted) {
-      await _repostToFeed(caption: result.caption, visibility: result.visibility);
+      await _repostToFeed(
+        caption: result.caption,
+        visibility: result.visibility,
+      );
     }
   }
 

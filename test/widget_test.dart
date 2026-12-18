@@ -241,73 +241,74 @@ void main() {
       expect(find.text('This is the comment being replied to'), findsOneWidget);
     });
 
-    testWidgets('Right and Left swipe navigates between screens/tabs in TabBarView', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DefaultTabController(
-            length: 3,
-            child: Scaffold(
-              appBar: AppBar(
-                title: const Text('Swipe Navigation Test'),
-                bottom: const TabBar(
-                  tabs: [
-                    Tab(text: 'Stars'),
-                    Tab(text: 'Trending'),
-                    Tab(text: 'Posts'),
+    testWidgets(
+      'Right and Left swipe navigates between screens/tabs in TabBarView',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DefaultTabController(
+              length: 3,
+              child: Scaffold(
+                appBar: AppBar(
+                  title: const Text('Swipe Navigation Test'),
+                  bottom: const TabBar(
+                    tabs: [
+                      Tab(text: 'Stars'),
+                      Tab(text: 'Trending'),
+                      Tab(text: 'Posts'),
+                    ],
+                  ),
+                ),
+                body: const TabBarView(
+                  children: [
+                    Center(child: Text('Stars Screen Content')),
+                    Center(child: Text('Trending Screen Content')),
+                    Center(child: Text('Posts Screen Content')),
                   ],
                 ),
               ),
-              body: const TabBarView(
-                children: [
-                  Center(child: Text('Stars Screen Content')),
-                  Center(child: Text('Trending Screen Content')),
-                  Center(child: Text('Posts Screen Content')),
-                ],
-              ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Verify Initial Screen (Stars Screen) is visible
-      expect(find.text('Stars Screen Content'), findsOneWidget);
-      expect(find.text('Trending Screen Content'), findsNothing);
-      expect(find.text('Posts Screen Content'), findsNothing);
+        // Verify Initial Screen (Stars Screen) is visible
+        expect(find.text('Stars Screen Content'), findsOneWidget);
+        expect(find.text('Trending Screen Content'), findsNothing);
+        expect(find.text('Posts Screen Content'), findsNothing);
 
-      // Swipe Left (drag right-to-left) to navigate to the Next Screen (Trending)
-      await tester.drag(find.byType(TabBarView), const Offset(-500, 0));
-      await tester.pumpAndSettle();
+        // Swipe Left (drag right-to-left) to navigate to the Next Screen (Trending)
+        await tester.drag(find.byType(TabBarView), const Offset(-500, 0));
+        await tester.pumpAndSettle();
 
-      // Verify Screen 2 (Trending Screen) is now visible
-      expect(find.text('Stars Screen Content'), findsNothing);
-      expect(find.text('Trending Screen Content'), findsOneWidget);
-      expect(find.text('Posts Screen Content'), findsNothing);
+        // Verify Screen 2 (Trending Screen) is now visible
+        expect(find.text('Stars Screen Content'), findsNothing);
+        expect(find.text('Trending Screen Content'), findsOneWidget);
+        expect(find.text('Posts Screen Content'), findsNothing);
 
-      // Swipe Left again to navigate to Screen 3 (Posts Screen)
-      await tester.drag(find.byType(TabBarView), const Offset(-500, 0));
-      await tester.pumpAndSettle();
+        // Swipe Left again to navigate to Screen 3 (Posts Screen)
+        await tester.drag(find.byType(TabBarView), const Offset(-500, 0));
+        await tester.pumpAndSettle();
 
-      // Verify Screen 3 (Posts Screen) is now visible
-      expect(find.text('Trending Screen Content'), findsNothing);
-      expect(find.text('Posts Screen Content'), findsOneWidget);
+        // Verify Screen 3 (Posts Screen) is now visible
+        expect(find.text('Trending Screen Content'), findsNothing);
+        expect(find.text('Posts Screen Content'), findsOneWidget);
 
-      // Swipe Right (drag left-to-right) to navigate back to Screen 2 (Trending Screen)
-      await tester.drag(find.byType(TabBarView), const Offset(500, 0));
-      await tester.pumpAndSettle();
+        // Swipe Right (drag left-to-right) to navigate back to Screen 2 (Trending Screen)
+        await tester.drag(find.byType(TabBarView), const Offset(500, 0));
+        await tester.pumpAndSettle();
 
-      // Verify Screen 2 (Trending Screen) is visible again
-      expect(find.text('Trending Screen Content'), findsOneWidget);
-      expect(find.text('Posts Screen Content'), findsNothing);
+        // Verify Screen 2 (Trending Screen) is visible again
+        expect(find.text('Trending Screen Content'), findsOneWidget);
+        expect(find.text('Posts Screen Content'), findsNothing);
 
-      // Swipe Right again to navigate back to Screen 1 (Stars Screen)
-      await tester.drag(find.byType(TabBarView), const Offset(500, 0));
-      await tester.pumpAndSettle();
+        // Swipe Right again to navigate back to Screen 1 (Stars Screen)
+        await tester.drag(find.byType(TabBarView), const Offset(500, 0));
+        await tester.pumpAndSettle();
 
-      // Verify Screen 1 (Stars Screen) is visible again
-      expect(find.text('Stars Screen Content'), findsOneWidget);
-    });
+        // Verify Screen 1 (Stars Screen) is visible again
+        expect(find.text('Stars Screen Content'), findsOneWidget);
+      },
+    );
 
     testWidgets('Horizontal swipe navigates between home screens in PageView', (
       WidgetTester tester,
@@ -365,67 +366,68 @@ void main() {
       controller.dispose();
     });
 
-    testWidgets('Video playback remains active and visible above comment bottom sheet overlay', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => Stack(
-                children: [
-                  // Simulated Video Player background screen
-                  const Center(child: Text('Active Video Stream Playing')),
-                  Positioned(
-                    bottom: 20,
-                    right: 20,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => DraggableScrollableSheet(
-                            initialChildSize: 0.7,
-                            minChildSize: 0.5,
-                            maxChildSize: 0.95,
-                            expand: false,
-                            builder: (context, scrollController) => Container(
-                              color: Colors.black87,
-                              child: const Column(
-                                children: [
-                                  Text('Comments Header'),
-                                  Text('Comment 1: Great video!'),
-                                ],
+    testWidgets(
+      'Video playback remains active and visible above comment bottom sheet overlay',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Stack(
+                  children: [
+                    // Simulated Video Player background screen
+                    const Center(child: Text('Active Video Stream Playing')),
+                    Positioned(
+                      bottom: 20,
+                      right: 20,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => DraggableScrollableSheet(
+                              initialChildSize: 0.7,
+                              minChildSize: 0.5,
+                              maxChildSize: 0.95,
+                              expand: false,
+                              builder: (context, scrollController) => Container(
+                                color: Colors.black87,
+                                child: const Column(
+                                  children: [
+                                    Text('Comments Header'),
+                                    Text('Comment 1: Great video!'),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                      child: const Text('Open Comments'),
+                          );
+                        },
+                        child: const Text('Open Comments'),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Verify Video Player background stream is displayed initially
-      expect(find.text('Active Video Stream Playing'), findsOneWidget);
-      expect(find.text('Comments Header'), findsNothing);
+        // Verify Video Player background stream is displayed initially
+        expect(find.text('Active Video Stream Playing'), findsOneWidget);
+        expect(find.text('Comments Header'), findsNothing);
 
-      // Open the comment sheet overlay
-      await tester.tap(find.text('Open Comments'));
-      await tester.pumpAndSettle();
+        // Open the comment sheet overlay
+        await tester.tap(find.text('Open Comments'));
+        await tester.pumpAndSettle();
 
-      // Verify that the Video Stream remains mounted and visible in the upper background portion
-      expect(find.text('Active Video Stream Playing'), findsOneWidget);
+        // Verify that the Video Stream remains mounted and visible in the upper background portion
+        expect(find.text('Active Video Stream Playing'), findsOneWidget);
 
-      // Verify that the Comment overlay sheet is displayed simultaneously
-      expect(find.text('Comments Header'), findsOneWidget);
-      expect(find.text('Comment 1: Great video!'), findsOneWidget);
-    });
+        // Verify that the Comment overlay sheet is displayed simultaneously
+        expect(find.text('Comments Header'), findsOneWidget);
+        expect(find.text('Comment 1: Great video!'), findsOneWidget);
+      },
+    );
   });
 }

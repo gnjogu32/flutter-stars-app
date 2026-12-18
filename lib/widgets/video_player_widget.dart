@@ -490,8 +490,8 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
                         children: [
                           ValueListenableBuilder(
                             valueListenable: _controller,
-                            builder:
-                                (context, VideoPlayerValue value, child) => Text(
+                            builder: (context, VideoPlayerValue value, child) =>
+                                Text(
                                   _formatDuration(value.position),
                                   style: const TextStyle(
                                     color: Colors.white,

@@ -37,9 +37,12 @@ class ReviewService {
       final int count = int.tryParse(countStr ?? '0') ?? 0;
       if (count < 3) return false;
 
-      final String? lastPromptStr = await _storage.read(key: _keyLastPromptTime);
+      final String? lastPromptStr = await _storage.read(
+        key: _keyLastPromptTime,
+      );
       if (lastPromptStr != null) {
-        final DateTime lastPrompt = DateTime.tryParse(lastPromptStr) ?? DateTime(2000);
+        final DateTime lastPrompt =
+            DateTime.tryParse(lastPromptStr) ?? DateTime(2000);
         final Duration diff = DateTime.now().difference(lastPrompt);
         if (diff.inDays < 14) return false;
       }
@@ -63,7 +66,8 @@ class ReviewService {
     try {
       if (await _inAppReview.isAvailable()) {
         await _inAppReview.openStoreListing(
-          appStoreId: '1234567890', // Replace with iOS App Store ID when assigned
+          appStoreId:
+              '1234567890', // Replace with iOS App Store ID when assigned
         );
       }
     } catch (e) {
@@ -204,10 +208,7 @@ class ReviewService {
   }
 
   /// Handle constructive feedback rating (1-3 stars)
-  Future<void> _handleFeedbackRating(
-    BuildContext context,
-    int rating,
-  ) async {
+  Future<void> _handleFeedbackRating(BuildContext context, int rating) async {
     if (!context.mounted) return;
 
     final feedbackController = TextEditingController();

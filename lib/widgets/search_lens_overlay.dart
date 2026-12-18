@@ -110,12 +110,12 @@ class _SearchLensOverlayState extends State<SearchLensOverlay> {
             final matchesHashtag = post.hashtags.any(
               (tag) => tag.toLowerCase().contains(cleanSearch),
             );
-            final matchesTalent = (post.talent ?? '')
-                .toLowerCase()
-                .contains(cleanSearch);
-            final matchesAuthor = post.authorName
-                .toLowerCase()
-                .contains(trimmed);
+            final matchesTalent = (post.talent ?? '').toLowerCase().contains(
+              cleanSearch,
+            );
+            final matchesAuthor = post.authorName.toLowerCase().contains(
+              trimmed,
+            );
             return matchesContent ||
                 matchesHashtag ||
                 matchesTalent ||

@@ -479,7 +479,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Text(
                                   _isBlocked ? 'Unblock User' : 'Block User',
                                   style: TextStyle(
-                                    color: _isBlocked ? Colors.blue : Colors.red,
+                                    color: _isBlocked
+                                        ? Colors.blue
+                                        : Colors.red,
                                   ),
                                 ),
                               ],
@@ -560,7 +562,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         .where((post) {
                           // Visibility logic: 'followers' posts only visible to author and followers
                           if (post.visibility == 'followers') {
-                            final isAuthor = post.authorId == _auth.currentUser?.uid;
+                            final isAuthor =
+                                post.authorId == _auth.currentUser?.uid;
                             return isAuthor || _isFollowing;
                           }
                           return true;

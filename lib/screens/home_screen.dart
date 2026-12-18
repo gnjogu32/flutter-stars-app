@@ -232,7 +232,8 @@ class HomeScreenState extends State<HomeScreen>
     required String currentUserId,
     required bool autoPlayEnabled,
     bool showTrendingHeader = false,
-    String emptyMessage = 'No posts yet. Follow talented stars to see their work!',
+    String emptyMessage =
+        'No posts yet. Follow talented stars to see their work!',
   }) {
     if (posts.isEmpty) {
       if (_isLoading) {
@@ -310,7 +311,9 @@ class HomeScreenState extends State<HomeScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F1116) : const Color(0xFFF2F2F7),
+      backgroundColor: isDark
+          ? const Color(0xFF0F1116)
+          : const Color(0xFFF2F2F7),
       body: NestedScrollView(
         controller: _scrollController,
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -371,12 +374,8 @@ class HomeScreenState extends State<HomeScreen>
               final userData =
                   userSnapshot.data!.data() as Map<String, dynamic>;
               mutedPosts = List<String>.from(userData['mutedPosts'] ?? []);
-              mutedAuthors = List<String>.from(
-                userData['mutedAuthors'] ?? [],
-              );
-              blockedUsers = List<String>.from(
-                userData['blockedUsers'] ?? [],
-              );
+              mutedAuthors = List<String>.from(userData['mutedAuthors'] ?? []);
+              blockedUsers = List<String>.from(userData['blockedUsers'] ?? []);
               following = List<String>.from(userData['following'] ?? []);
               autoPlayEnabled = userData['autoPlayEnabled'] ?? true;
             } else {

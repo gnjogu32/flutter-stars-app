@@ -188,7 +188,8 @@ class _CommentThreadWidgetState extends State<CommentThreadWidget> {
 
   void _showActionMenu(CommentModel comment, bool isReply) {
     final isAuthor = widget.currentUserId == comment.authorId;
-    final isPostAuthor = widget.postAuthorId != null &&
+    final isPostAuthor =
+        widget.postAuthorId != null &&
         widget.currentUserId == widget.postAuthorId;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);

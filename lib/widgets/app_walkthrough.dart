@@ -287,8 +287,10 @@ class _WalkthroughDialogState extends State<_WalkthroughDialog> {
           Expanded(
             child: Center(
               child: Container(
-                constraints:
-                    const BoxConstraints(maxWidth: 140, maxHeight: 140),
+                constraints: const BoxConstraints(
+                  maxWidth: 140,
+                  maxHeight: 140,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: step.colors,

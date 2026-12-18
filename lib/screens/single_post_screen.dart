@@ -9,11 +9,7 @@ class SinglePostScreen extends StatefulWidget {
   final String postId;
   final PostModel? initialPost;
 
-  const SinglePostScreen({
-    super.key,
-    required this.postId,
-    this.initialPost,
-  });
+  const SinglePostScreen({super.key, required this.postId, this.initialPost});
 
   @override
   State<SinglePostScreen> createState() => _SinglePostScreenState();
@@ -38,10 +34,7 @@ class _SinglePostScreenState extends State<SinglePostScreen> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Post'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Post'), centerTitle: true),
       body: FutureBuilder<PostModel?>(
         future: _postFuture,
         builder: (context, snapshot) {
@@ -68,8 +61,8 @@ class _SinglePostScreenState extends State<SinglePostScreen> {
                     Text(
                       'Post Not Found',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     const Text(

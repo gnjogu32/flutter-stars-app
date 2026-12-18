@@ -152,9 +152,7 @@ class CommentService {
       batch.update(commentRef, {'isPinned': isPinned});
 
       final postRef = _firestore.collection('posts').doc(postId);
-      batch.update(postRef, {
-        'pinnedCommentId': isPinned ? commentId : null,
-      });
+      batch.update(postRef, {'pinnedCommentId': isPinned ? commentId : null});
 
       await batch.commit();
     } catch (e) {
