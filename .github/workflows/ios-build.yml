@@ -1,0 +1,73 @@
+name: iOS Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/ios-build.yml'
+      - 'ios/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/ios-build.yml'
+      - 'ios/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.44.0'
+
+jobs:
+  ios-build:
+    name: Build unsigned iOS app
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Show Apple build tools
+        run: |
+          xcodebuild -version
+          pod --version
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Build iOS release (unsigned)
+        run: flutter build ios --release --no-codesign --build-number="${GITHUB_RUN_NUMBER}"
+
+      - name: Verify iOS app bundle
+        run: test -d build/ios/iphoneos/Runner.app
+
+      - name: Upload unsigned iOS app artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: ios-release-unsigned-${{ github.run_number }}
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 30

@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: Android Build & Test
+name: 'Android Build & Test'
 
 on:
   push:

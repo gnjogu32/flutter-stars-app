@@ -1,4 +1,4 @@
-name: Flutter Tests & Linting
+name: 'Flutter Tests & Linting'
 
 on:
   push:
@@ -15,7 +15,7 @@ env:
 
 jobs:
   analyze:
-    name: Analyze & Lint
+    name: 'Analyze & Lint'
     runs-on: ubuntu-latest
     
     steps:
@@ -39,7 +39,7 @@ jobs:
         run: dart format --set-exit-if-changed lib/ test/
 
   test:
-    name: Unit & Widget Tests
+    name: 'Unit & Widget Tests'
     runs-on: ubuntu-latest
     
     steps:
@@ -91,10 +91,10 @@ jobs:
       - name: Check build artifacts
         run: |
           if [ -d "build/web" ]; then
-            echo "âœ… Web build successful"
+            echo "Web build successful"
             du -sh build/web/
           else
-            echo "âŒ Web build failed"
+            echo "Web build failed"
             exit 1
           fi
 

@@ -48,7 +48,7 @@ jobs:
               - '.github/workflows/automated-testing.yml'
 
   unit-tests:
-    name: Unit & Widget Tests
+    name: 'Unit & Widget Tests'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     
@@ -106,7 +106,7 @@ jobs:
           retention-days: 30
 
   code-analysis:
-    name: Code Analysis & Linting
+    name: 'Code Analysis & Linting'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     
@@ -247,7 +247,7 @@ jobs:
           fi
 
   test-report:
-    name: Test Summary & Report
+    name: 'Test Summary & Report'
     runs-on: ubuntu-latest
     if: always()
     needs: [unit-tests, code-analysis, build-test, web-build]
