@@ -45,8 +45,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="starpage.me" />
-                <data android:host="starpage.app" />
-                <data android:host="starpage.org" />
                 <data android:pathPrefix="/post" />
             </intent-filter>
 
