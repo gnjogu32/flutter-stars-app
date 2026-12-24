@@ -13,6 +13,7 @@ import '../services/content_moderation_service.dart';
 import '../utils/mention_utils.dart';
 import '../utils/auth_guard.dart';
 import '../utils/time_utils.dart';
+import '../utils/gif_utils.dart';
 import '../screens/profile_screen.dart';
 
 void _openCommentAuthorProfile(BuildContext context, String userId) {
@@ -467,7 +468,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
       builder: (context) => _GifPickerSheet(
         onGifSelected: (url) {
           setState(() {
-            _selectedGifUrl = url;
+            _selectedGifUrl = GifUtils.normalizeGifUrl(url);
             _selectedMedia = null;
           });
         },
@@ -835,9 +836,10 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
     if (!mounted) return;
     setState(() {
       if (query != null && query.trim().isNotEmpty) {
+        final normalized = GifUtils.normalizeGifUrl(query);
         final q = query.trim().toLowerCase();
-        if (q.startsWith('http') || q.endsWith('.gif')) {
-          _gifs = [query.trim(), ..._fallbackGifs];
+        if (q.startsWith('http') || q.endsWith('.gif') || q.contains('giphy.com') || q.contains('tenor.com')) {
+          _gifs = [normalized, ..._fallbackGifs];
         } else {
           _gifs = _fallbackGifs;
         }
