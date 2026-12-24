@@ -75,6 +75,31 @@ class VideoHandoverManager {
     return controller;
   }
 
+  /// Asynchronously preloads a video controller in the background for zero-latency instant playback.
+  Future<VideoPlayerController?> preload(String key, String videoUrl) async {
+    if (videoUrl.isEmpty) return null;
+    final effectiveKey = key.isNotEmpty ? key : videoUrl;
+    final existing = get(effectiveKey);
+    if (existing != null) return existing;
+
+    try {
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse(videoUrl),
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      _activeControllers[effectiveKey] = controller;
+      _updateLru(effectiveKey);
+      _trimCache();
+
+      await controller.initialize();
+      await controller.setLooping(true);
+      return controller;
+    } catch (e) {
+      debugPrint('Preload error for $effectiveKey: $e');
+      return null;
+    }
+  }
+
   void _updateLru(String key) {
     _lruKeys.remove(key);
     _lruKeys.add(key);

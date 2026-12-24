@@ -952,6 +952,8 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                           child: CachedNetworkImage(
                             imageUrl: _gifs[index],
                             fit: BoxFit.cover,
+                            memCacheWidth: 360,
+                            memCacheHeight: 240,
                             placeholder: (context, url) => Container(
                               color: Colors.grey[200],
                               child: const Center(
