@@ -838,7 +838,10 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
       if (query != null && query.trim().isNotEmpty) {
         final normalized = GifUtils.normalizeGifUrl(query);
         final q = query.trim().toLowerCase();
-        if (q.startsWith('http') || q.endsWith('.gif') || q.contains('giphy.com') || q.contains('tenor.com')) {
+        if (q.startsWith('http') ||
+            q.endsWith('.gif') ||
+            q.contains('giphy.com') ||
+            q.contains('tenor.com')) {
           _gifs = [normalized, ..._fallbackGifs];
         } else {
           _gifs = _fallbackGifs;
