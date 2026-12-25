@@ -440,38 +440,63 @@ class _ReelItemState extends State<_ReelItem>
   }
 
   Future<void> _initializeVideo() async {
+    bool usePreloaded = false;
     if (widget.preloadedController != null) {
-      _videoController = widget.preloadedController!;
-      _isInitialized = _videoController.value.isInitialized;
-    } else {
-      _videoController = VideoPlayerController.networkUrl(
-        Uri.parse(widget.post.videoUrl!),
-      );
+      try {
+        final val = widget.preloadedController!.value;
+        if (val.isInitialized && !val.hasError) {
+          _videoController = widget.preloadedController!;
+          _isInitialized = true;
+          usePreloaded = true;
+        }
+      } catch (_) {}
     }
+
+    if (!usePreloaded) {
+      try {
+        _videoController = await VideoHandoverManager().getOrCreateController(
+          widget.post.postId,
+          widget.post.videoUrl ?? '',
+          autoInitialize: true,
+        );
+        _isInitialized = _videoController.value.isInitialized;
+      } catch (e) {
+        debugPrint('Error creating video controller: $e');
+        if (mounted) setState(() => _isInitialized = false);
+        return;
+      }
+    }
+
     try {
       if (!_isInitialized) {
         await _videoController.initialize();
       }
       if (!mounted) {
-        _videoController.setVolume(0);
-        _videoController.pause();
+        try {
+          _videoController.setVolume(0);
+          _videoController.pause();
+        } catch (_) {}
         _releaseWakelock();
         return;
       }
       await _videoController.setLooping(true);
       await _videoController.setVolume(_isMuted ? 0.0 : 1.0);
-      setState(() => _isInitialized = true);
+      if (mounted) setState(() => _isInitialized = true);
+
       if (widget.isActive && _isPageVisible) {
-        _videoController.play();
-        _acquireWakelock();
-        AnalyticsService().trackView(widget.post.postId, _ownerId);
-        if (mounted) {
-          setState(() => _showProgress = true);
-        }
-        _startProgressTimer();
+        try {
+          _videoController.play();
+          _acquireWakelock();
+          AnalyticsService().trackView(widget.post.postId, _ownerId);
+          if (mounted) {
+            setState(() => _showProgress = true);
+          }
+          _startProgressTimer();
+        } catch (_) {}
       }
     } catch (e) {
-      debugPrint('Error: $e');
+      debugPrint('Video initialization error: $e');
+      if (mounted) setState(() => _isInitialized = false);
     }
   }
 
@@ -482,23 +507,35 @@ class _ReelItemState extends State<_ReelItem>
       _isLiked = widget.post.isLikedBy(_activeUserId);
       _likeCount = widget.post.likeCount;
     }
-    if (widget.preloadedController != null &&
-        _videoController != widget.preloadedController) {
-      _videoController = widget.preloadedController!;
-      _isInitialized = _videoController.value.isInitialized;
+    if (widget.preloadedController != null) {
+      try {
+        final val = widget.preloadedController!.value;
+        if (val.isInitialized &&
+            !val.hasError &&
+            _videoController != widget.preloadedController) {
+          _videoController = widget.preloadedController!;
+          _isInitialized = true;
+        }
+      } catch (_) {}
     }
     if (widget.isActive && !oldWidget.isActive) {
-      if (_isInitialized && _isPageVisible) {
-        _videoController.setVolume(_isMuted ? 0.0 : 1.0);
-        _videoController.play();
-        _acquireWakelock();
-        setState(() => _showProgress = true);
-        _startProgressTimer();
+      if (_isControllerValid && _isPageVisible) {
+        try {
+          _videoController.setVolume(_isMuted ? 0.0 : 1.0);
+          _videoController.play();
+          _acquireWakelock();
+          setState(() => _showProgress = true);
+          _startProgressTimer();
+        } catch (_) {}
+      } else {
+        _initializeVideo();
       }
     } else if (!widget.isActive && oldWidget.isActive) {
-      if (_isInitialized) {
-        _videoController.setVolume(0);
-        _videoController.pause();
+      if (_isControllerValid) {
+        try {
+          _videoController.setVolume(0);
+          _videoController.pause();
+        } catch (_) {}
         _releaseWakelock();
       }
     }
