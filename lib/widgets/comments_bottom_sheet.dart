@@ -794,6 +794,33 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
     'https://upload.wikimedia.org/wikipedia/commons/7/71/Chess_anim.gif',
   ];
 
+  static final Map<String, List<String>> _categorizedGifs = {
+    'funny': [
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHY5bXF6ZXZydzV1bnlhODFxbDZ0bWR0dzg1ZzJrdWFmZzBnNXRzeSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o7TKSjRrfIPjeiVyM/giphy.gif',
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNWYwZmV0MGJ3azJldWRmZHdxOTQ1ZzB6Zms5azFnd3ExOXJtMnBsYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26u4cqiYI30juCOGY/giphy.gif',
+    ],
+    'dance': [
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExMjdyOTc5bnkydzEzbTVjNzF6eDE4MWE3OHl1Mm9pdHBxejExYmVndSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/10UeedrT5M6TX2/giphy.gif',
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnk3aW1sYmlocjE2cnkxMWpobmFnOWRxd3o5ZWFicWRsa2Y1MXg0ZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0AMJzvhOiyJVfqLu/giphy.gif',
+    ],
+    'happy': [
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3ZtMmF0dWFwcnpzOHpzYmxnaWF2dTVxdG0ybXhldDlhMWZtZXZ1biZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/g9582DNuQppxC/giphy.gif',
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHY5bXF6ZXZydzV1bnlhODFxbDZ0bWR0dzg1ZzJrdWFmZzBnNXRzeSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o7TKSjRrfIPjeiVyM/giphy.gif',
+    ],
+    'love': [
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3ZtMmF0dWFwcnpzOHpzYmxnaWF2dTVxdG0ybXhldDlhMWZtZXZ1biZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/g9582DNuQppxC/giphy.gif',
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNWYwZmV0MGJ3azJldWRmZHdxOTQ1ZzB6Zms5azFnd3ExOXJtMnBsYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26u4cqiYI30juCOGY/giphy.gif',
+    ],
+    'fire': [
+      'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnk3aW1sYmlocjE2cnkxMWpobmFnOWRxd3o5ZWFicWRsa2Y1MXg0ZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l0AMJzvhOiyJVfqLu/giphy.gif',
+      'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
+    ],
+    'star': [
+      'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
+      'https://upload.wikimedia.org/wikipedia/commons/7/71/Chess_anim.gif',
+    ],
+  };
+
   @override
   void initState() {
     super.initState();
@@ -844,7 +871,17 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
             q.contains('tenor.com')) {
           _gifs = [normalized, ..._fallbackGifs];
         } else {
-          _gifs = _fallbackGifs;
+          final matches = <String>[];
+          _categorizedGifs.forEach((key, list) {
+            if (key.contains(q) || q.contains(key)) {
+              matches.addAll(list);
+            }
+          });
+          if (matches.isNotEmpty) {
+            _gifs = matches.toSet().toList();
+          } else {
+            _gifs = _fallbackGifs;
+          }
         }
       } else {
         _gifs = _fallbackGifs;
@@ -894,6 +931,45 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
     }
   }
 
+  Widget _buildCategoryChips(ThemeData theme) {
+    final categories = [
+      'Trending',
+      'Funny',
+      'Dance',
+      'Happy',
+      'Love',
+      'Fire',
+      'Star',
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Row(
+        children: categories.map((cat) {
+          final isSelected =
+              _searchController.text.toLowerCase() == cat.toLowerCase() ||
+              (_searchController.text.isEmpty && cat == 'Trending');
+          return Padding(
+            padding: const EdgeInsets.only(right: 6.0),
+            child: ChoiceChip(
+              label: Text(cat, style: const TextStyle(fontSize: 12)),
+              selected: isSelected,
+              onSelected: (_) {
+                if (cat == 'Trending') {
+                  _searchController.clear();
+                  _fetchTrendingGifs();
+                } else {
+                  _searchController.text = cat;
+                  _searchGifs(cat);
+                }
+              },
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -918,11 +994,11 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Search GIPHY...',
+                  hintText: 'Search GIPHY or paste GIF URL...',
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -931,6 +1007,8 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
                 onSubmitted: _searchGifs,
               ),
             ),
+            _buildCategoryChips(theme),
+            const SizedBox(height: 8),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())

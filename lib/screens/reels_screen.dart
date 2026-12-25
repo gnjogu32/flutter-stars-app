@@ -107,8 +107,14 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
     if (reels.isEmpty) {
       return;
     }
-    // Preload previous, current, and next two items for ultra-smooth continuous browsing
-    final indicesToPreload = [index - 1, index, index + 1, index + 2];
+    // Preload previous, current, and next three items for instant seamless scrolling
+    final indicesToPreload = [
+      index - 1,
+      index,
+      index + 1,
+      index + 2,
+      index + 3,
+    ];
     _preloadedControllers.removeWhere((idx, controller) {
       if (!indicesToPreload.contains(idx)) {
         controller.setVolume(0);
@@ -125,17 +131,19 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
       if (!_preloadedControllers.containsKey(idx)) {
         final post = reels[idx];
         if (post.videoUrl != null && post.videoUrl!.isNotEmpty) {
-          final controller = VideoPlayerController.networkUrl(
-            Uri.parse(post.videoUrl!),
-          );
-          _preloadedControllers[idx] = controller;
-          controller.initialize().then((_) {
-            controller.setLooping(true);
-            VideoHandoverManager().registerHandover(post.postId, controller);
-            if (mounted) {
-              setState(() {});
-            }
-          });
+          VideoHandoverManager()
+              .getOrCreateController(
+                post.postId,
+                post.videoUrl!,
+                autoInitialize: true,
+              )
+              .then((controller) {
+                if (mounted) {
+                  setState(() {
+                    _preloadedControllers[idx] = controller;
+                  });
+                }
+              });
         }
       }
     }
@@ -1005,30 +1013,32 @@ class _ReelItemState extends State<_ReelItem>
           return Stack(
             fit: StackFit.expand,
             children: [
-              // Seamless Handover Layer: Show placeholder while initializing
-              if (!_isControllerValid)
-                Container(
-                  color: Colors.black,
-                  width: double.infinity,
-                  height: double.infinity,
-                  child: widget.post.imageUrls.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: widget.post.imageUrls.first,
-                          fit: BoxFit.contain,
-                          placeholder: (context, url) => const Center(
-                            child: CircularProgressIndicator(
-                              color: Colors.white24,
-                              strokeWidth: 2,
-                            ),
-                          ),
-                        )
-                      : const Center(
+              // Seamless Surface Layer: Dark gradient surface prevents black flashes during video scrolling
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF14161C), Color(0xFF0A0C10)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+                width: double.infinity,
+                height: double.infinity,
+                child: widget.post.imageUrls.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: widget.post.imageUrls.first,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 800,
+                        memCacheHeight: 1200,
+                        placeholder: (context, url) => const Center(
                           child: CircularProgressIndicator(
-                            color: Colors.white,
+                            color: Colors.white24,
                             strokeWidth: 2,
                           ),
                         ),
-                ),
+                      )
+                    : null,
+              ),
 
               if (_isControllerValid)
                 GestureDetector(
