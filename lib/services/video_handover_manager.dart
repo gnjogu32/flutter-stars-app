@@ -9,7 +9,7 @@ class VideoHandoverManager {
   factory VideoHandoverManager() => _instance;
   VideoHandoverManager._internal();
 
-  static const int _maxCachedControllers = 8;
+  static const int _maxCachedControllers = 10;
   final Map<String, VideoPlayerController> _activeControllers = {};
   final List<String> _lruKeys = [];
 

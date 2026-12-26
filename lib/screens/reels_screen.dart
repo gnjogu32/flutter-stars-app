@@ -107,8 +107,10 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
     if (reels.isEmpty) {
       return;
     }
-    // Preload previous, current, and next three items for instant seamless scrolling
+    // Preload previous 3 items and next 3 items for 0ms instant bidirectional scrolling
     final indicesToPreload = [
+      index - 3,
+      index - 2,
       index - 1,
       index,
       index + 1,
@@ -117,9 +119,10 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
     ];
     _preloadedControllers.removeWhere((idx, controller) {
       if (!indicesToPreload.contains(idx)) {
-        controller.setVolume(0);
-        controller.pause();
-        controller.dispose();
+        try {
+          controller.setVolume(0);
+          controller.pause();
+        } catch (_) {}
         return true;
       }
       return false;
