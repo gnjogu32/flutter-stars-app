@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/post_model.dart';
 import '../widgets/post_widget.dart';
 import '../widgets/post_skeleton.dart';
@@ -33,6 +35,7 @@ class HomeScreenState extends State<HomeScreen>
   bool _hasMore = true;
   DocumentSnapshot? _lastDocument;
   bool _isTabVisible = true;
+  static const _storage = FlutterSecureStorage();
 
   @override
   void initState() {
@@ -43,8 +46,42 @@ class HomeScreenState extends State<HomeScreen>
     });
     _isTabVisible = widget.tabActiveNotifier?.value ?? true;
     widget.tabActiveNotifier?.addListener(_onTabActiveChanged);
+    _loadCachedPosts();
     _loadPosts();
     _scrollController.addListener(_onScroll);
+  }
+
+  Future<void> _loadCachedPosts() async {
+    try {
+      final cachedJson = await _storage.read(key: 'cached_home_posts');
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final List decoded = jsonDecode(cachedJson);
+        final cachedPosts = decoded
+            .map((item) => PostModel.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+
+        if (mounted && cachedPosts.isNotEmpty && _posts.isEmpty) {
+          setState(() {
+            _posts.addAll(cachedPosts);
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached posts: $e');
+    }
+  }
+
+  Future<void> _savePostsToCache(List<PostModel> posts) async {
+    try {
+      if (posts.isEmpty) return;
+      final topPosts = posts.take(20).map((p) => p.toJson()).toList();
+      await _storage.write(
+        key: 'cached_home_posts',
+        value: jsonEncode(topPosts),
+      );
+    } catch (e) {
+      debugPrint('Error saving cached posts: $e');
+    }
   }
 
   void _onTabActiveChanged() {
@@ -88,11 +125,22 @@ class HomeScreenState extends State<HomeScreen>
 
         if (mounted) {
           setState(() {
-            _posts.addAll(newPosts);
+            if (_lastDocument == null) {
+              final existingIds = newPosts.map((p) => p.postId).toSet();
+              _posts.removeWhere((p) => existingIds.contains(p.postId));
+              _posts.insertAll(0, newPosts);
+            } else {
+              final existingIds = _posts.map((p) => p.postId).toSet();
+              final uniqueNew = newPosts.where(
+                (p) => !existingIds.contains(p.postId),
+              );
+              _posts.addAll(uniqueNew);
+            }
             _lastDocument = snapshot.docs.last;
             _hasMore = snapshot.docs.length >= 25;
             _isLoading = false;
           });
+          _savePostsToCache(_posts);
         }
       } else {
         if (mounted) {
@@ -151,6 +199,7 @@ class HomeScreenState extends State<HomeScreen>
             _hasMore = snapshot.docs.length >= 15;
             _isLoading = false;
           });
+          _savePostsToCache(_posts);
         }
       }
     } catch (e) {
