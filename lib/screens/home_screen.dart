@@ -37,6 +37,11 @@ class HomeScreenState extends State<HomeScreen>
   bool _isTabVisible = true;
   static const _storage = FlutterSecureStorage();
 
+  List<String> _cachedFollowing = [];
+  List<String> _cachedMutedPosts = [];
+  List<String> _cachedMutedAuthors = [];
+  List<String> _cachedBlockedUsers = [];
+
   @override
   void initState() {
     super.initState();
@@ -46,9 +51,48 @@ class HomeScreenState extends State<HomeScreen>
     });
     _isTabVisible = widget.tabActiveNotifier?.value ?? true;
     widget.tabActiveNotifier?.addListener(_onTabActiveChanged);
+    _loadCachedUserFilters();
     _loadCachedPosts();
     _loadPosts();
     _scrollController.addListener(_onScroll);
+  }
+
+  Future<void> _loadCachedUserFilters() async {
+    try {
+      final jsonStr = await _storage.read(key: 'cached_user_filters');
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final Map<String, dynamic> data = jsonDecode(jsonStr);
+        if (mounted) {
+          setState(() {
+            _cachedFollowing = List<String>.from(data['following'] ?? []);
+            _cachedMutedPosts = List<String>.from(data['mutedPosts'] ?? []);
+            _cachedMutedAuthors = List<String>.from(data['mutedAuthors'] ?? []);
+            _cachedBlockedUsers = List<String>.from(data['blockedUsers'] ?? []);
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached user filters: $e');
+    }
+  }
+
+  Future<void> _saveUserFiltersToCache(
+    List<String> following,
+    List<String> mutedPosts,
+    List<String> mutedAuthors,
+    List<String> blockedUsers,
+  ) async {
+    try {
+      final data = {
+        'following': following,
+        'mutedPosts': mutedPosts,
+        'mutedAuthors': mutedAuthors,
+        'blockedUsers': blockedUsers,
+      };
+      await _storage.write(key: 'cached_user_filters', value: jsonEncode(data));
+    } catch (e) {
+      debugPrint('Error saving user filters: $e');
+    }
   }
 
   Future<void> _loadCachedPosts() async {
@@ -427,11 +471,17 @@ class HomeScreenState extends State<HomeScreen>
               blockedUsers = List<String>.from(userData['blockedUsers'] ?? []);
               following = List<String>.from(userData['following'] ?? []);
               autoPlayEnabled = userData['autoPlayEnabled'] ?? true;
+              _saveUserFiltersToCache(
+                following,
+                mutedPosts,
+                mutedAuthors,
+                blockedUsers,
+              );
             } else {
-              mutedPosts = [];
-              mutedAuthors = [];
-              blockedUsers = [];
-              following = [];
+              mutedPosts = _cachedMutedPosts;
+              mutedAuthors = _cachedMutedAuthors;
+              blockedUsers = _cachedBlockedUsers;
+              following = _cachedFollowing;
               autoPlayEnabled = true;
             }
 
