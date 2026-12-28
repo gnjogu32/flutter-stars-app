@@ -373,13 +373,39 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
               children: [
                 const Icon(
                   Icons.error_outline,
-                  color: Colors.white24,
+                  color: Colors.white54,
                   size: 40,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: const TextStyle(color: Colors.white24, fontSize: 12),
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _error = null;
+                      _isInitialized = false;
+                    });
+                    _initializeController();
+                  },
+                  icon: const Icon(
+                    Icons.refresh,
+                    size: 16,
+                    color: Colors.white70,
+                  ),
+                  label: const Text(
+                    'Tap to Retry',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.white24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                  ),
                 ),
               ],
             ),

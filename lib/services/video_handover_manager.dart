@@ -46,19 +46,36 @@ class VideoHandoverManager {
     return _activeControllers.remove(key);
   }
 
+  static String sanitizeUrl(String rawUrl) {
+    if (rawUrl.isEmpty) return rawUrl;
+    var url = rawUrl.trim();
+    if (url.startsWith('http://')) {
+      url = url.replaceFirst('http://', 'https://');
+    }
+    try {
+      return Uri.encodeFull(url);
+    } catch (_) {
+      return url;
+    }
+  }
+
   /// Get an existing controller or create and initialize a new controller for the given URL.
   Future<VideoPlayerController> getOrCreateController(
     String key,
     String videoUrl, {
     bool autoInitialize = true,
   }) async {
-    final effectiveKey = key.isNotEmpty ? key : videoUrl;
+    final cleanUrl = sanitizeUrl(videoUrl);
+    final effectiveKey = key.isNotEmpty ? key : cleanUrl;
     final existing = get(effectiveKey);
     if (existing != null) {
       return existing;
     }
 
-    final controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(cleanUrl),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
     _activeControllers[effectiveKey] = controller;
     _updateLru(effectiveKey);
     _trimCache();
@@ -78,13 +95,14 @@ class VideoHandoverManager {
   /// Asynchronously preloads a video controller in the background for zero-latency instant playback.
   Future<VideoPlayerController?> preload(String key, String videoUrl) async {
     if (videoUrl.isEmpty) return null;
-    final effectiveKey = key.isNotEmpty ? key : videoUrl;
+    final cleanUrl = sanitizeUrl(videoUrl);
+    final effectiveKey = key.isNotEmpty ? key : cleanUrl;
     final existing = get(effectiveKey);
     if (existing != null) return existing;
 
     try {
       final controller = VideoPlayerController.networkUrl(
-        Uri.parse(videoUrl),
+        Uri.parse(cleanUrl),
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
       _activeControllers[effectiveKey] = controller;
