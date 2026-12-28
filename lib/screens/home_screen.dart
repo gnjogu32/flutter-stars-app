@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/post_model.dart';
+import '../services/video_handover_manager.dart';
 import '../widgets/post_widget.dart';
 import '../widgets/post_skeleton.dart';
 import '../widgets/trending_section.dart';
@@ -95,6 +96,14 @@ class HomeScreenState extends State<HomeScreen>
     }
   }
 
+  void _preloadFeedVideos(List<PostModel> posts) {
+    for (final post in posts.take(10)) {
+      if (post.videoUrl != null && post.videoUrl!.isNotEmpty) {
+        VideoHandoverManager().preload(post.postId, post.videoUrl!);
+      }
+    }
+  }
+
   Future<void> _loadCachedPosts() async {
     try {
       final cachedJson = await _storage.read(key: 'cached_home_posts');
@@ -108,6 +117,7 @@ class HomeScreenState extends State<HomeScreen>
           setState(() {
             _posts.addAll(cachedPosts);
           });
+          _preloadFeedVideos(_posts);
         }
       }
     } catch (e) {
@@ -185,6 +195,7 @@ class HomeScreenState extends State<HomeScreen>
             _isLoading = false;
           });
           _savePostsToCache(_posts);
+          _preloadFeedVideos(_posts);
         }
       } else {
         if (mounted) {

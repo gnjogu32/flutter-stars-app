@@ -136,11 +136,28 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
             });
             return;
           }
+
+          // Anti-freeze buffer recovery: When network underrun recovers, auto-resume playback
+          if (!_controller.value.isBuffering &&
+              _controller.value.isInitialized &&
+              !_controller.value.isPlaying &&
+              widget.autoPlay &&
+              !_showOverlay) {
+            _controller.play();
+          }
+
+          // Seamless loop boundary: Prevent freeze when reaching end of loop
           if (_controller.value.position >= _controller.value.duration &&
-              !_controller.value.isLooping &&
-              _controller.value.isPlaying == false) {
-            widget.onVideoEnd?.call();
-            _releaseWakelock();
+              _controller.value.duration > Duration.zero) {
+            if (widget.looping) {
+              if (!_controller.value.isPlaying) {
+                _controller.seekTo(Duration.zero);
+                _controller.play();
+              }
+            } else if (!_controller.value.isPlaying) {
+              widget.onVideoEnd?.call();
+              _releaseWakelock();
+            }
           }
         } catch (_) {
           if (mounted) {
