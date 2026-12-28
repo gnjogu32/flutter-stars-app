@@ -47,31 +47,34 @@ class PostService {
       String? videoUrl;
       String postType = 'text';
 
-      // Upload images
-      for (final image in imageFiles) {
-        final storageRef = FirebaseStorage.instance.ref();
-        final imageRef = storageRef.child(
-          'posts/images/${DateTime.now().millisecondsSinceEpoch}_${image.name}',
-        );
-        final lowerName = image.name.toLowerCase();
-        String contentType = 'image/jpeg';
-        if (lowerName.endsWith('.gif')) {
-          contentType = 'image/gif';
-        } else if (lowerName.endsWith('.png')) {
-          contentType = 'image/png';
-        } else if (lowerName.endsWith('.webp')) {
-          contentType = 'image/webp';
-        }
+      // Upload images concurrently in parallel for zero upload delay
+      if (imageFiles.isNotEmpty) {
+        final uploadFutures = imageFiles.map((image) async {
+          final storageRef = FirebaseStorage.instance.ref();
+          final imageRef = storageRef.child(
+            'posts/images/${DateTime.now().millisecondsSinceEpoch}_${image.name}',
+          );
+          final lowerName = image.name.toLowerCase();
+          String contentType = 'image/jpeg';
+          if (lowerName.endsWith('.gif')) {
+            contentType = 'image/gif';
+          } else if (lowerName.endsWith('.png')) {
+            contentType = 'image/png';
+          } else if (lowerName.endsWith('.webp')) {
+            contentType = 'image/webp';
+          }
 
-        final uploadTask = imageRef.putData(
-          imageBytes[image.path]!,
-          SettableMetadata(contentType: contentType),
-        );
-        final snapshot = await uploadTask.whenComplete(() {});
-        final url = await snapshot.ref.getDownloadURL();
-        imageUrls.add(url);
-      }
-      if (imageUrls.isNotEmpty) {
+          final bytes = imageBytes[image.path] ?? await image.readAsBytes();
+          final uploadTask = imageRef.putData(
+            bytes,
+            SettableMetadata(contentType: contentType),
+          );
+          final snapshot = await uploadTask.whenComplete(() {});
+          return await snapshot.ref.getDownloadURL();
+        });
+
+        final urls = await Future.wait(uploadFutures);
+        imageUrls.addAll(urls);
         postType = 'image';
       }
 

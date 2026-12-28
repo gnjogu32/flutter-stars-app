@@ -325,15 +325,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         return;
       }
 
-      final userData = await _userService.getUser(currentUser.uid);
-      if (userData == null) {
-        throw Exception('Your profile info was not found.');
-      }
+      String authorName = currentUser.displayName ?? 'Starpage Creator';
+      String? authorImageUrl = currentUser.photoURL;
+      String? authorUsername;
+
+      try {
+        final userData = await _userService.getUser(currentUser.uid);
+        if (userData != null) {
+          authorName = userData.displayName;
+          authorUsername = userData.username;
+          authorImageUrl = userData.profileImageUrl ?? authorImageUrl;
+        }
+      } catch (_) {}
+
       await _postService.createPost(
         authorId: currentUser.uid,
-        authorName: userData.displayName,
-        authorUsername: userData.username,
-        authorImageUrl: userData.profileImageUrl,
+        authorName: authorName,
+        authorUsername: authorUsername,
+        authorImageUrl: authorImageUrl,
         content: _contentController.text.trim(),
         imageFiles: List.from(_selectedImages),
         imageBytes: Map.from(_imageBytes),
