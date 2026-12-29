@@ -263,42 +263,55 @@ class _ImmersiveVideoItemState extends State<_ImmersiveVideoItem>
 
   Future<void> _initializePlayer() async {
     if (widget.inheritedController != null) {
-      _controller = widget.inheritedController!;
-      _usingInherited = true;
-      _isInitialized = _controller.value.isInitialized;
-      if (widget.autoPlay && mounted) {
-        _controller.play();
-        _acquireWakelock();
-      }
-      if (mounted) setState(() {});
-      return;
+      try {
+        final val = widget.inheritedController!.value;
+        if (val.isInitialized && !val.hasError) {
+          _controller = widget.inheritedController!;
+          _usingInherited = true;
+          _isInitialized = true;
+          if (widget.autoPlay && mounted) {
+            _controller.play();
+            _acquireWakelock();
+          }
+          if (mounted) setState(() {});
+          return;
+        }
+      } catch (_) {}
     }
 
-    if (widget.post.videoUrl == null) return;
+    if (widget.post.videoUrl == null || widget.post.videoUrl!.isEmpty) return;
 
     // Check VideoHandoverManager for pre-cached or preloaded controller
     final cached = VideoHandoverManager().get(widget.post.postId);
-    if (cached != null && cached.value.isInitialized) {
-      _controller = cached;
-      _usingInherited = true;
-      _isInitialized = true;
-      if (widget.autoPlay && mounted) {
-        _controller.play();
-        _acquireWakelock();
-      }
-      if (mounted) setState(() {});
-      return;
+    if (cached != null) {
+      try {
+        if (cached.value.isInitialized && !cached.value.hasError) {
+          _controller = cached;
+          _usingInherited = true;
+          _isInitialized = true;
+          if (widget.autoPlay && mounted) {
+            _controller.play();
+            _acquireWakelock();
+          }
+          if (mounted) setState(() {});
+          return;
+        }
+      } catch (_) {}
     }
 
-    _controller = await VideoHandoverManager().getOrCreateController(
-      widget.post.postId,
-      widget.post.videoUrl!,
-      autoInitialize: true,
-    );
     try {
-      await _controller.initialize();
+      _controller = await VideoHandoverManager().getOrCreateController(
+        widget.post.postId,
+        widget.post.videoUrl!,
+        autoInitialize: true,
+      );
+      _isInitialized = _controller.value.isInitialized;
+      if (!_isInitialized) {
+        await _controller.initialize();
+      }
       await _controller.setLooping(true);
-      if (widget.initialPosition != null) {
+      if (widget.initialPosition != null &&
+          widget.initialPosition! > Duration.zero) {
         await _controller.seekTo(widget.initialPosition!);
       }
       if (widget.autoPlay && mounted) {
@@ -308,6 +321,7 @@ class _ImmersiveVideoItemState extends State<_ImmersiveVideoItem>
       if (mounted) setState(() => _isInitialized = true);
     } catch (e) {
       debugPrint('Error initializing immersive video: $e');
+      if (mounted) setState(() => _isInitialized = false);
     }
   }
 

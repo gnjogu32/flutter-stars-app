@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../services/video_handover_manager.dart';
 
 class VideoGridThumbnail extends StatefulWidget {
   final String videoUrl;
@@ -32,16 +33,22 @@ class _VideoGridThumbnailState extends State<VideoGridThumbnail> {
     if (widget.isTabVisible && !oldWidget.isTabVisible && !_isInitialized) {
       _initializeController();
     } else if (!widget.isTabVisible && oldWidget.isTabVisible) {
-      _controller?.pause();
-      _controller?.setVolume(0);
+      try {
+        _controller?.pause();
+        _controller?.setVolume(0);
+      } catch (_) {}
     }
   }
 
   Future<void> _initializeController() async {
     if (widget.videoUrl.isEmpty || _controller != null) return;
 
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
+    final cleanUrl = VideoHandoverManager.sanitizeUrl(widget.videoUrl);
     try {
+      _controller = VideoPlayerController.networkUrl(
+        Uri.parse(cleanUrl),
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
       await _controller!.initialize();
       if (mounted) {
         setState(() {
