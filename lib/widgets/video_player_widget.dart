@@ -234,14 +234,29 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   Future<void> _handleTap() async {
     if (widget.post != null) {
       _ignoreVisibilityPause = true;
-      _controller.setVolume(1.0);
-      _controller.play();
-      _dispatchPlayEvent();
-      _acquireWakelock();
 
-      VideoHandoverManager().registerHandover(widget.post!.postId, _controller);
+      if (!_isControllerValid) {
+        await _initializeController();
+      }
 
-      final currentPosition = _controller.value.position;
+      Duration currentPosition = Duration.zero;
+      VideoPlayerController? activeController;
+
+      try {
+        if (_isControllerValid) {
+          activeController = _controller;
+          currentPosition = _controller.value.position;
+          _controller.setVolume(1.0);
+          _controller.play();
+          _dispatchPlayEvent();
+          _acquireWakelock();
+          VideoHandoverManager().registerHandover(
+            widget.post!.postId,
+            _controller,
+          );
+        }
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _isMuted = false;
@@ -250,6 +265,7 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
       }
 
       if (!mounted || widget.post == null) return;
+
       Navigator.of(context)
           .push(
             PageRouteBuilder(
@@ -260,7 +276,7 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
                     post: widget.post!,
                     currentUserId: widget.currentUserId,
                     startPosition: currentPosition,
-                    inheritedController: _controller,
+                    inheritedController: activeController,
                   ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {
@@ -278,8 +294,10 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
           .then((_) {
             if (mounted) {
               try {
-                _controller.setVolume(0.0);
-                _controller.pause();
+                if (_isControllerValid) {
+                  _controller.setVolume(0.0);
+                  _controller.pause();
+                }
               } catch (_) {}
               _releaseWakelock();
               Future.delayed(const Duration(milliseconds: 400), () {
@@ -287,7 +305,7 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
                   _ignoreVisibilityPause = false;
                   _isMuted = true;
                   try {
-                    if (_controller.value.isPlaying) {
+                    if (_isControllerValid && _controller.value.isPlaying) {
                       _controller.pause();
                       _controller.setVolume(0.0);
                       _releaseWakelock();
@@ -298,7 +316,9 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
               });
             } else {
               try {
-                _controller.dispose();
+                if (_isControllerValid) {
+                  _controller.dispose();
+                }
               } catch (_) {}
             }
           });
