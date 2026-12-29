@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user_model.dart';
 import '../models/post_model.dart';
 import '../services/user_service.dart';
@@ -41,6 +43,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   List<PostModel>? _cachedDiscoveryPosts;
   bool _isTabVisible = false;
   _TrendingTimeRange _selectedTrendingRange = _TrendingTimeRange.today;
+  static const _storage = FlutterSecureStorage();
 
   final List<String> talents = [
     'All',
@@ -70,10 +73,46 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       if (mounted) setState(() {});
     });
     _searchFocusNode.addListener(_handleFocusChanged);
+    _loadCachedDiscoveryPostsFromStorage();
     _loadTrendingHashtags();
 
     _isTabVisible = widget.tabActiveNotifier?.value ?? true;
     widget.tabActiveNotifier?.addListener(_onTabActiveChanged);
+  }
+
+  Future<void> _loadCachedDiscoveryPostsFromStorage() async {
+    try {
+      final cachedJson = await _storage.read(key: 'cached_discovery_posts');
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final List decoded = jsonDecode(cachedJson);
+        final cached = decoded
+            .map((item) => PostModel.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+
+        if (mounted &&
+            cached.isNotEmpty &&
+            (_cachedDiscoveryPosts == null || _cachedDiscoveryPosts!.isEmpty)) {
+          setState(() {
+            _cachedDiscoveryPosts = cached;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached discovery posts: $e');
+    }
+  }
+
+  Future<void> _saveDiscoveryPostsToStorage(List<PostModel> posts) async {
+    try {
+      if (posts.isEmpty) return;
+      final data = posts.take(20).map((p) => p.toJson()).toList();
+      await _storage.write(
+        key: 'cached_discovery_posts',
+        value: jsonEncode(data),
+      );
+    } catch (e) {
+      debugPrint('Error saving discovery posts: $e');
+    }
   }
 
   void _onTabActiveChanged() {
@@ -478,6 +517,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   _cachedDiscoveryPosts!.insertAll(0, newItems);
                 }
               }
+              _saveDiscoveryPostsToStorage(_cachedDiscoveryPosts!);
             }
 
             final allFetchedPosts = _cachedDiscoveryPosts ?? [];

@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/conversation_model.dart';
 import '../services/chat_service.dart';
 import '../utils/animation_utils.dart';
@@ -27,6 +29,8 @@ class MessagesScreenState extends State<MessagesScreen> {
   final ScrollController scrollController = ScrollController();
   bool _isSearching = false;
   final Set<String> _deletingConversationIds = <String>{};
+  static const _storage = FlutterSecureStorage();
+  List<ConversationModel>? _cachedConversations;
 
   void scrollToTop() {
     if (scrollController.hasClients) {
@@ -42,6 +46,45 @@ class MessagesScreenState extends State<MessagesScreen> {
   void initState() {
     super.initState();
     _searchFocusNode.addListener(_handleFocusChanged);
+    _loadCachedConversations();
+  }
+
+  Future<void> _loadCachedConversations() async {
+    try {
+      final jsonStr = await _storage.read(key: 'cached_user_conversations');
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final List decoded = jsonDecode(jsonStr);
+        final cached = decoded
+            .map(
+              (item) =>
+                  ConversationModel.fromJson(Map<String, dynamic>.from(item)),
+            )
+            .toList();
+
+        if (mounted && cached.isNotEmpty && _cachedConversations == null) {
+          setState(() {
+            _cachedConversations = cached;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached conversations: $e');
+    }
+  }
+
+  Future<void> _saveConversationsToStorage(
+    List<ConversationModel> conversations,
+  ) async {
+    try {
+      if (conversations.isEmpty) return;
+      final data = conversations.take(20).map((c) => c.toJson()).toList();
+      await _storage.write(
+        key: 'cached_user_conversations',
+        value: jsonEncode(data),
+      );
+    } catch (e) {
+      debugPrint('Error saving conversations: $e');
+    }
   }
 
   void _handleFocusChanged() {
@@ -216,16 +259,26 @@ class MessagesScreenState extends State<MessagesScreen> {
             child: StreamBuilder<List<ConversationModel>>(
               stream: _chatService.getConversationsStream(userId),
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                  _cachedConversations = snapshot.data;
+                  _saveConversationsToStorage(snapshot.data!);
                 }
 
-                if (snapshot.hasError) {
+                if (snapshot.hasError &&
+                    (_cachedConversations == null ||
+                        _cachedConversations!.isEmpty)) {
                   debugPrint('Conversations error: ${snapshot.error}');
                   return const Center(child: Text('Unable to load chats.'));
                 }
 
-                var conversations = snapshot.data ?? [];
+                var conversations = _cachedConversations ?? snapshot.data ?? [];
+
+                if (conversations.isEmpty) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return const Center(child: Text('No messages yet'));
+                }
 
                 // Filter conversations if searching
                 if (_isSearching && _searchController.text.isNotEmpty) {

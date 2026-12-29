@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:video_player/video_player.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
@@ -47,6 +49,7 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
   late final PageController _pageController;
   int _activeIndex = _infiniteLoopOffset;
   bool _tabVisible = false;
+  static const _storage = FlutterSecureStorage();
 
   final Map<int, VideoPlayerController> _preloadedControllers = {};
   List<PostModel>? _cachedReels;
@@ -59,6 +62,43 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
     _tabVisible = widget.tabActiveNotifier.value;
     _pageController = PageController(initialPage: _infiniteLoopOffset);
     widget.tabActiveNotifier.addListener(_onTabVisibilityChanged);
+    _loadCachedReelsFromStorage();
+  }
+
+  Future<void> _loadCachedReelsFromStorage() async {
+    try {
+      final cachedJson = await _storage.read(key: 'cached_vistas_reels');
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final List decoded = jsonDecode(cachedJson);
+        final cached = decoded
+            .map((item) => PostModel.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+
+        if (mounted &&
+            cached.isNotEmpty &&
+            (_cachedReels == null || _cachedReels!.isEmpty)) {
+          setState(() {
+            _cachedReels = cached;
+          });
+          _preloadAdjacent(0, cached);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached Vistas reels: $e');
+    }
+  }
+
+  Future<void> _saveReelsToStorage(List<PostModel> reels) async {
+    try {
+      if (reels.isEmpty) return;
+      final topReels = reels.take(15).map((r) => r.toJson()).toList();
+      await _storage.write(
+        key: 'cached_vistas_reels',
+        value: jsonEncode(topReels),
+      );
+    } catch (e) {
+      debugPrint('Error saving Vistas reels: $e');
+    }
   }
 
   void _onTabVisibilityChanged() {
@@ -234,6 +274,7 @@ class ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                     );
                   }
                 }
+                _saveReelsToStorage(_cachedReels!);
               }
               final reels = _cachedReels ?? [];
               if (reels.isEmpty) {

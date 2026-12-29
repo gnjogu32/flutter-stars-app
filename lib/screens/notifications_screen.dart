@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/notification_model.dart';
 import '../services/notification_service.dart';
 import '../services/post_service.dart';
@@ -21,6 +23,52 @@ class NotificationsScreenState extends State<NotificationsScreen> {
   final NotificationService _notificationService = NotificationService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final ScrollController scrollController = ScrollController();
+  static const _storage = FlutterSecureStorage();
+  List<NotificationModel>? _cachedNotifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCachedNotifications();
+  }
+
+  Future<void> _loadCachedNotifications() async {
+    try {
+      final jsonStr = await _storage.read(key: 'cached_notifications');
+      if (jsonStr != null && jsonStr.isNotEmpty) {
+        final List decoded = jsonDecode(jsonStr);
+        final cached = decoded
+            .map(
+              (item) =>
+                  NotificationModel.fromJson(Map<String, dynamic>.from(item)),
+            )
+            .toList();
+
+        if (mounted && cached.isNotEmpty && _cachedNotifications == null) {
+          setState(() {
+            _cachedNotifications = cached;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading cached notifications: $e');
+    }
+  }
+
+  Future<void> _saveNotificationsToStorage(
+    List<NotificationModel> notifications,
+  ) async {
+    try {
+      if (notifications.isEmpty) return;
+      final data = notifications.take(30).map((n) => n.toJson()).toList();
+      await _storage.write(
+        key: 'cached_notifications',
+        value: jsonEncode(data),
+      );
+    } catch (e) {
+      debugPrint('Error saving notifications: $e');
+    }
+  }
 
   void scrollToTop() {
     if (scrollController.hasClients) {
@@ -106,18 +154,23 @@ class NotificationsScreenState extends State<NotificationsScreen> {
       body: StreamBuilder<List<NotificationModel>>(
         stream: _notificationService.getNotificationsStream(userId),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+            _cachedNotifications = snapshot.data;
+            _saveNotificationsToStorage(snapshot.data!);
           }
 
-          if (snapshot.hasError) {
+          if (snapshot.hasError &&
+              (_cachedNotifications == null || _cachedNotifications!.isEmpty)) {
             debugPrint('Notifications error: ${snapshot.error}');
             return const Center(child: Text('Unable to load notifications.'));
           }
 
-          final notifications = snapshot.data ?? [];
+          final notifications = _cachedNotifications ?? snapshot.data ?? [];
 
           if (notifications.isEmpty) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
