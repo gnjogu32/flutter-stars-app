@@ -1141,18 +1141,32 @@ class _ReelItemState extends State<_ReelItem>
                     });
                   },
                   child: Center(
-                    child: AspectRatio(
-                      aspectRatio: _videoController.value.aspectRatio,
-                      child: Builder(
-                        builder: (context) {
-                          try {
-                            if (_isControllerValid) {
-                              return VideoPlayer(_videoController);
-                            }
-                          } catch (_) {}
-                          return const SizedBox.shrink();
-                        },
-                      ),
+                    child: Builder(
+                      builder: (context) {
+                        try {
+                          if (_isControllerValid) {
+                            final rawRatio = _videoController.value.aspectRatio;
+                            final validRatio = (!rawRatio.isNaN && rawRatio > 0)
+                                ? rawRatio
+                                : 9 / 16;
+                            final size = _videoController.value.size;
+                            final validSize = size.width > 0 && size.height > 0;
+                            return AspectRatio(
+                              aspectRatio: validRatio,
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                clipBehavior: Clip.hardEdge,
+                                child: SizedBox(
+                                  width: validSize ? size.width : 720,
+                                  height: validSize ? size.height : 1280,
+                                  child: VideoPlayer(_videoController),
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (_) {}
+                        return const SizedBox.shrink();
+                      },
                     ),
                   ),
                 ),

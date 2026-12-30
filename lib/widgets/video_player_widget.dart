@@ -113,18 +113,32 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
 
     if (mounted) {
       try {
-        setState(() {
-          _isInitialized = _controller.value.isInitialized;
-          _controller.setLooping(widget.looping);
-          _controller.setVolume(_isMuted ? 0 : 1);
+        if (!_controller.value.isInitialized) {
+          await _controller.initialize();
+        }
+        await _controller.setLooping(widget.looping);
+        await _controller.setVolume(_isMuted ? 0 : 1);
+        if (mounted) {
+          setState(() {
+            _isInitialized = _controller.value.isInitialized;
+            _error = null;
+          });
           if (widget.autoPlay && _isInitialized) {
             _controller.play();
             _showOverlay = false;
             _dispatchPlayEvent();
             _acquireWakelock();
           }
-        });
-      } catch (_) {}
+        }
+      } catch (e) {
+        debugPrint('VideoPlayerWidget initialization error: $e');
+        if (mounted) {
+          setState(() {
+            _isInitialized = false;
+            _error = 'Unable to play video';
+          });
+        }
+      }
 
       _controller.addListener(() {
         if (!mounted || !_isInitialized) return;
@@ -477,7 +491,17 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
                     try {
                       if (_controller.value.isInitialized &&
                           !_controller.value.hasError) {
-                        return VideoPlayer(_controller);
+                        final size = _controller.value.size;
+                        final validSize = size.width > 0 && size.height > 0;
+                        return FittedBox(
+                          fit: widget.fit,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: validSize ? size.width : 1280,
+                            height: validSize ? size.height : 720,
+                            child: VideoPlayer(_controller),
+                          ),
+                        );
                       }
                     } catch (_) {}
                     return const SizedBox.shrink();
