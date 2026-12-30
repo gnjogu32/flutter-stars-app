@@ -90,8 +90,8 @@ class PostModel {
       'pinnedCommentId': pinnedCommentId,
       'allowCommentsFrom': allowCommentsFrom,
       'isQna': isQna,
-      'createdAt': createdAt,
-      'updatedAt': updatedAt,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
@@ -129,18 +129,14 @@ class PostModel {
           ? (json['createdAt'] as Timestamp).toDate()
           : (json['createdAt'] is DateTime
                 ? json['createdAt'] as DateTime
-                : DateTime.parse(
-                    json['createdAt']?.toString() ??
-                        DateTime.now().toIso8601String(),
-                  )),
+                : (DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+                      DateTime.now())),
       updatedAt: json['updatedAt'] is Timestamp
           ? (json['updatedAt'] as Timestamp).toDate()
           : (json['updatedAt'] is DateTime
                 ? json['updatedAt'] as DateTime
-                : DateTime.parse(
-                    json['updatedAt']?.toString() ??
-                        DateTime.now().toIso8601String(),
-                  )),
+                : (DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
+                      DateTime.now())),
     );
   }
 

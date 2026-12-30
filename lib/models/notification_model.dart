@@ -40,7 +40,7 @@ class NotificationModel {
       'commentId': commentId,
       'content': content,
       'isRead': isRead,
-      'createdAt': createdAt,
+      'createdAt': createdAt.toIso8601String(),
     };
   }
 
@@ -59,9 +59,10 @@ class NotificationModel {
       isRead: json['isRead'] ?? false,
       createdAt: json['createdAt'] is Timestamp
           ? (json['createdAt'] as Timestamp).toDate()
-          : DateTime.parse(
-              json['createdAt'] ?? DateTime.now().toIso8601String(),
-            ),
+          : (json['createdAt'] is DateTime
+                ? json['createdAt'] as DateTime
+                : (DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+                      DateTime.now())),
     );
   }
 

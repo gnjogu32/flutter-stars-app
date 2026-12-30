@@ -34,7 +34,7 @@ class ConversationModel {
       'participantIds': participantIds,
       'lastMessage': lastMessage,
       'lastSenderId': lastSenderId,
-      'lastMessageTime': lastMessageTime,
+      'lastMessageTime': lastMessageTime.toIso8601String(),
       'unreadCount': unreadCount,
       'otherUserName': otherUserName,
       'otherUserImageUrl': otherUserImageUrl,
@@ -53,9 +53,12 @@ class ConversationModel {
       lastSenderId: json['lastSenderId'] ?? '',
       lastMessageTime: json['lastMessageTime'] is Timestamp
           ? (json['lastMessageTime'] as Timestamp).toDate()
-          : DateTime.parse(
-              json['lastMessageTime'] ?? DateTime.now().toIso8601String(),
-            ),
+          : (json['lastMessageTime'] is DateTime
+                ? json['lastMessageTime'] as DateTime
+                : (DateTime.tryParse(
+                        json['lastMessageTime']?.toString() ?? '',
+                      ) ??
+                      DateTime.now())),
       unreadCount: json['unreadCount'] ?? 0,
       otherUserName: json['otherUserName'],
       otherUserImageUrl: json['otherUserImageUrl'],
