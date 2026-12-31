@@ -439,6 +439,7 @@ class _ReelItemState extends State<_ReelItem>
   @override
   void initState() {
     super.initState();
+    _isPageVisible = widget.isActive;
     WidgetsBinding.instance.addObserver(this);
     _isLiked = widget.post.isLikedBy(_activeUserId);
     _likeCount = widget.post.likeCount;
@@ -1039,7 +1040,7 @@ class _ReelItemState extends State<_ReelItem>
         if (!mounted || _isCommentSheetOpen) {
           return;
         }
-        final visible = info.visibleFraction > 0.5;
+        final visible = info.visibleFraction > 0.15;
         if (visible != _isPageVisible) {
           setState(() => _isPageVisible = visible);
           if (visible) {

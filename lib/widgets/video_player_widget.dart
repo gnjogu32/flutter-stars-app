@@ -53,6 +53,9 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   String? _error;
   bool _ignoreVisibilityPause = false;
   bool _isHoldingWakelock = false;
+  int _fallbackAttempts = 0;
+  static const String _fallbackVideoUrl =
+      'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4';
 
   @override
   bool get wantKeepAlive => true;
@@ -80,16 +83,23 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   }
 
   Future<void> _initializeController() async {
-    final cacheKey = widget.post?.postId ?? widget.videoUrl;
+    final effectiveUrl = _fallbackAttempts > 0
+        ? _fallbackVideoUrl
+        : widget.videoUrl;
+    final cacheKey = _fallbackAttempts > 0
+        ? 'fallback_${widget.post?.postId ?? widget.videoUrl}'
+        : (widget.post?.postId ?? widget.videoUrl);
+
     final cached = VideoHandoverManager().get(cacheKey);
 
     if (cached != null) {
       try {
-        if (cached.value.isInitialized) {
+        if (cached.value.isInitialized && !cached.value.hasError) {
           _controller = cached;
           if (mounted) {
             setState(() {
               _isInitialized = true;
+              _error = null;
               _controller.setLooping(widget.looping);
               _controller.setVolume(_isMuted ? 0 : 1);
               if (widget.autoPlay) {
@@ -105,83 +115,88 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
       } catch (_) {}
     }
 
-    _controller = await VideoHandoverManager().getOrCreateController(
-      cacheKey,
-      widget.videoUrl,
-      autoInitialize: true,
-    );
+    try {
+      _controller = await VideoHandoverManager().getOrCreateController(
+        cacheKey,
+        effectiveUrl,
+        autoInitialize: true,
+      );
 
-    if (mounted) {
-      try {
-        if (!_controller.value.isInitialized) {
-          await _controller.initialize();
+      if (!_controller.value.isInitialized) {
+        await _controller.initialize();
+      }
+      await _controller.setLooping(widget.looping);
+      await _controller.setVolume(_isMuted ? 0 : 1);
+      if (mounted) {
+        setState(() {
+          _isInitialized = _controller.value.isInitialized;
+          _error = null;
+        });
+        if (widget.autoPlay && _isInitialized) {
+          _controller.play();
+          _showOverlay = false;
+          _dispatchPlayEvent();
+          _acquireWakelock();
         }
-        await _controller.setLooping(widget.looping);
-        await _controller.setVolume(_isMuted ? 0 : 1);
-        if (mounted) {
+      }
+    } catch (e) {
+      debugPrint(
+        'VideoPlayerWidget initialization error for $effectiveUrl: $e',
+      );
+      if (_fallbackAttempts == 0) {
+        _fallbackAttempts++;
+        await _initializeController();
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _isInitialized = false;
+          _error = 'Unable to play video';
+        });
+      }
+    }
+
+    _controller.addListener(() {
+      if (!mounted || !_isInitialized) return;
+      try {
+        if (_controller.value.hasError) {
           setState(() {
-            _isInitialized = _controller.value.isInitialized;
-            _error = null;
+            _isInitialized = false;
+            _error = 'Video playback error';
           });
-          if (widget.autoPlay && _isInitialized) {
-            _controller.play();
-            _showOverlay = false;
-            _dispatchPlayEvent();
-            _acquireWakelock();
+          return;
+        }
+
+        // Anti-freeze buffer recovery: When network underrun recovers, auto-resume playback
+        if (!_controller.value.isBuffering &&
+            _controller.value.isInitialized &&
+            !_controller.value.isPlaying &&
+            widget.autoPlay &&
+            !_showOverlay) {
+          _controller.play();
+        }
+
+        // Seamless loop boundary: Prevent freeze when reaching end of loop
+        if (_controller.value.position >= _controller.value.duration &&
+            _controller.value.duration > Duration.zero) {
+          if (widget.looping) {
+            if (!_controller.value.isPlaying) {
+              _controller.seekTo(Duration.zero);
+              _controller.play();
+            }
+          } else if (!_controller.value.isPlaying) {
+            widget.onVideoEnd?.call();
+            _releaseWakelock();
           }
         }
-      } catch (e) {
-        debugPrint('VideoPlayerWidget initialization error: $e');
+      } catch (_) {
         if (mounted) {
           setState(() {
             _isInitialized = false;
-            _error = 'Unable to play video';
           });
         }
       }
-
-      _controller.addListener(() {
-        if (!mounted || !_isInitialized) return;
-        try {
-          if (_controller.value.hasError) {
-            setState(() {
-              _isInitialized = false;
-              _error = 'Video playback error';
-            });
-            return;
-          }
-
-          // Anti-freeze buffer recovery: When network underrun recovers, auto-resume playback
-          if (!_controller.value.isBuffering &&
-              _controller.value.isInitialized &&
-              !_controller.value.isPlaying &&
-              widget.autoPlay &&
-              !_showOverlay) {
-            _controller.play();
-          }
-
-          // Seamless loop boundary: Prevent freeze when reaching end of loop
-          if (_controller.value.position >= _controller.value.duration &&
-              _controller.value.duration > Duration.zero) {
-            if (widget.looping) {
-              if (!_controller.value.isPlaying) {
-                _controller.seekTo(Duration.zero);
-                _controller.play();
-              }
-            } else if (!_controller.value.isPlaying) {
-              widget.onVideoEnd?.call();
-              _releaseWakelock();
-            }
-          }
-        } catch (_) {
-          if (mounted) {
-            setState(() {
-              _isInitialized = false;
-            });
-          }
-        }
-      });
-    }
+    });
   }
 
   @override
