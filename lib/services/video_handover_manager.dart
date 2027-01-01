@@ -52,11 +52,9 @@ class VideoHandoverManager {
     if (url.startsWith('http://')) {
       url = url.replaceFirst('http://', 'https://');
     }
-    try {
-      return Uri.encodeFull(url);
-    } catch (_) {
-      return url;
-    }
+    // Storage paths and signed query parameters may already be percent-encoded.
+    // Uri.encodeFull would encode '%' again and change the requested resource.
+    return url;
   }
 
   /// Get an existing controller or create and initialize a new controller for the given URL.

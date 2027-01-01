@@ -53,9 +53,6 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   String? _error;
   bool _ignoreVisibilityPause = false;
   bool _isHoldingWakelock = false;
-  int _fallbackAttempts = 0;
-  static const String _fallbackVideoUrl =
-      'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4';
 
   @override
   bool get wantKeepAlive => true;
@@ -83,12 +80,8 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   }
 
   Future<void> _initializeController() async {
-    final effectiveUrl = _fallbackAttempts > 0
-        ? _fallbackVideoUrl
-        : widget.videoUrl;
-    final cacheKey = _fallbackAttempts > 0
-        ? 'fallback_${widget.post?.postId ?? widget.videoUrl}'
-        : (widget.post?.postId ?? widget.videoUrl);
+    final effectiveUrl = widget.videoUrl;
+    final cacheKey = widget.post?.postId ?? widget.videoUrl;
 
     final cached = VideoHandoverManager().get(cacheKey);
 
@@ -140,20 +133,14 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
         }
       }
     } catch (e) {
-      debugPrint(
-        'VideoPlayerWidget initialization error for $effectiveUrl: $e',
-      );
-      if (_fallbackAttempts == 0) {
-        _fallbackAttempts++;
-        await _initializeController();
-        return;
-      }
+      debugPrint('VideoPlayerWidget initialization error: $e');
       if (mounted) {
         setState(() {
           _isInitialized = false;
           _error = 'Unable to play video';
         });
       }
+      return;
     }
 
     _controller.addListener(() {
