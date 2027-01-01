@@ -397,9 +397,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 );
               }
 
+              final screenWidth = MediaQuery.sizeOf(context).width;
+              final crossAxisCount = screenWidth > 900
+                  ? 5
+                  : (screenWidth > 600 ? 4 : 3);
+
               return GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
                   crossAxisSpacing: 2,
                   mainAxisSpacing: 2,
                   childAspectRatio: 1,

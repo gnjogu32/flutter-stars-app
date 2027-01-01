@@ -397,12 +397,18 @@ class HomeScreenState extends State<HomeScreen>
             );
           }
 
-          return PostWidget(
-            key: ValueKey(posts[postIndex].postId),
-            post: posts[postIndex],
-            currentUserId: currentUserId,
-            isTabVisible: _isTabVisible,
-            autoPlayEnabled: autoPlayEnabled,
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: PostWidget(
+                key: ValueKey(posts[postIndex].postId),
+                post: posts[postIndex],
+                currentUserId: currentUserId,
+                isTabVisible: _isTabVisible,
+                autoPlayEnabled: autoPlayEnabled,
+              ),
+            ),
           );
         },
       ),

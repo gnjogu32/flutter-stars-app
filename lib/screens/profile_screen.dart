@@ -615,22 +615,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           )
                         else if (_isGridView)
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            sliver: SliverGrid(
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 3,
-                                    crossAxisSpacing: 4,
-                                    mainAxisSpacing: 4,
-                                    childAspectRatio: 1,
+                          Builder(
+                            builder: (context) {
+                              final screenWidth = MediaQuery.sizeOf(
+                                context,
+                              ).width;
+                              final crossAxisCount = screenWidth > 900
+                                  ? 5
+                                  : (screenWidth > 600 ? 4 : 3);
+                              return SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                sliver: SliverGrid(
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: crossAxisCount,
+                                        crossAxisSpacing: 4,
+                                        mainAxisSpacing: 4,
+                                        childAspectRatio: 1,
+                                      ),
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) => _buildGridPostItem(
+                                      filteredPosts[index],
+                                    ),
+                                    childCount: filteredPosts.length,
                                   ),
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) =>
-                                    _buildGridPostItem(filteredPosts[index]),
-                                childCount: filteredPosts.length,
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           )
                         else
                           SliverList(
