@@ -189,6 +189,22 @@ class VideoPlayerWidgetState extends State<VideoPlayerWidget>
   @override
   void didUpdateWidget(VideoPlayerWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.autoPlay != widget.autoPlay) {
+      if (widget.autoPlay && _isControllerValid) {
+        try {
+          _controller.play();
+          _showOverlay = false;
+          _acquireWakelock();
+        } catch (_) {}
+      } else if (!widget.autoPlay && _isControllerValid) {
+        try {
+          _controller.pause();
+          _showOverlay = true;
+          _releaseWakelock();
+        } catch (_) {}
+      }
+      if (mounted) setState(() {});
+    }
     if (oldWidget.videoUrl != widget.videoUrl) {
       _releaseWakelock();
       try {

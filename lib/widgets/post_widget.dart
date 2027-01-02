@@ -558,7 +558,7 @@ class _PostWidgetState extends State<PostWidget>
                 videoUrl: widget.post.videoUrl!,
                 post: widget.post,
                 currentUserId: widget.currentUserId,
-                autoPlay: true,
+                autoPlay: widget.autoPlayEnabled,
                 fit: BoxFit.contain,
               ),
             )
@@ -1208,7 +1208,7 @@ class _PostWidgetState extends State<PostWidget>
                           videoUrl: widget.post.videoUrl!,
                           post: widget.post,
                           currentUserId: widget.currentUserId,
-                          autoPlay: false,
+                          autoPlay: widget.autoPlayEnabled,
                           onDoubleTap: _handleDoubleTap,
                         ),
                       ),
