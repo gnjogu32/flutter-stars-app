@@ -9,6 +9,7 @@ import 'discover_screen.dart';
 import 'notifications_screen.dart';
 import 'messages_screen.dart';
 import 'reels_screen.dart';
+import '../services/video_handover_manager.dart';
 import '../widgets/app_walkthrough.dart';
 
 class MainApp extends StatefulWidget {
@@ -79,6 +80,9 @@ class MainAppState extends State<MainApp> {
       return;
     }
 
+    if (_selectedIndex != index) {
+      VideoHandoverManager().pauseAll();
+    }
     _previousIndex = _selectedIndex;
     _homeTabActive.value = index == 0;
     _reelsTabActive.value = index == 1;

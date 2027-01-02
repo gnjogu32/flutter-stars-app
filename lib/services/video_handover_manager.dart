@@ -131,6 +131,16 @@ class VideoHandoverManager {
     }
   }
 
+  /// Pause and silence all active controllers to eliminate background playback noise.
+  void pauseAll() {
+    for (final controller in _activeControllers.values) {
+      try {
+        controller.setVolume(0);
+        controller.pause();
+      } catch (_) {}
+    }
+  }
+
   /// Dispose of all cached controllers.
   void disposeAll() {
     for (final controller in _activeControllers.values) {
