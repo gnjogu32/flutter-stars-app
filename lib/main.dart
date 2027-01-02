@@ -62,18 +62,6 @@ Future<void> _initializeAppServices() async {
     return;
   }
 
-  try {
-    await PushNotificationService.initialize(navigatorKey: navigatorKey);
-    _servicesInitialized = true;
-  } catch (e) {
-    debugPrint('PushNotificationService async init warning: $e');
-  }
-}
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  TimeUtils.init();
   _loadSavedThemeMode().ignore();
 
   if (Firebase.apps.isEmpty) {
@@ -88,7 +76,20 @@ void main() async {
     }
   }
 
-  // Instant UI frame render without blocking main thread
+  try {
+    await PushNotificationService.initialize(navigatorKey: navigatorKey);
+    _servicesInitialized = true;
+  } catch (e) {
+    debugPrint('PushNotificationService async init warning: $e');
+  }
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  TimeUtils.init();
+
+  // Instant UI frame render for Android 12+ responsiveness
   runApp(const MyApp());
 
   // Non-blocking background service initialization
