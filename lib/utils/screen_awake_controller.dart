@@ -7,41 +7,37 @@ class ScreenAwakeController {
 
   static int _activePlaybackHolders = 0;
   static bool _isEnabled = false;
-  static bool _syncInProgress = false;
+  static bool _isSyncing = false;
 
   static void acquire() {
     _activePlaybackHolders += 1;
-    _scheduleSync();
+    _syncState();
   }
 
   static void release() {
     if (_activePlaybackHolders > 0) {
       _activePlaybackHolders -= 1;
-      _scheduleSync();
     }
+    _syncState();
   }
 
-  static void _scheduleSync() {
-    if (_syncInProgress) return;
-    _syncInProgress = true;
+  static void _syncState() {
+    final shouldEnable = _activePlaybackHolders > 0;
+    if (shouldEnable == _isEnabled || _isSyncing) return;
 
-    Future(() async {
-      try {
-        final shouldEnable = _activePlaybackHolders > 0;
-        if (shouldEnable == _isEnabled) return;
+    _isSyncing = true;
+    _isEnabled = shouldEnable;
 
-        await WakelockPlus.toggle(enable: shouldEnable);
-        _isEnabled = shouldEnable;
-      } catch (e) {
-        debugPrint('Wakelock toggle failed: $e');
-      } finally {
-        _syncInProgress = false;
-        // If state changed while syncing, run once more.
-        final shouldEnable = _activePlaybackHolders > 0;
-        if (shouldEnable != _isEnabled) {
-          _scheduleSync();
-        }
-      }
-    });
+    WakelockPlus.toggle(enable: shouldEnable)
+        .catchError((e) {
+          debugPrint('Wakelock toggle failed: $e');
+        })
+        .whenComplete(() {
+          _isSyncing = false;
+          final currentTarget = _activePlaybackHolders > 0;
+          if (currentTarget != _isEnabled) {
+            _syncState();
+          }
+        });
   }
 }
